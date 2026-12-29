@@ -17,6 +17,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
+  <!-- Високоточен астрономически двигател (VSOP87 / ELP2000) за браузър -->
+  <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+
   <style>
     * {
       box-sizing: border-box;
@@ -109,8 +112,8 @@
         Сидерален 3D Транзитен Визуализатор
       </h1>
     </div>
-    <p class="text-[11px] sm:text-xs text-slate-400 mb-3">
-      Прототип с аналитични ефемериди (J2000) — готов за замяна със Swiss Ephemeris.
+    <p id="engine-status" class="text-[11px] sm:text-xs text-slate-400 mb-3">
+      Ефемериди: VSOP87 / ELP2000 (висока точност) • готовност за Swiss Eph WASM.
     </p>
     <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-white/10 pt-2.5">
       <div>
@@ -277,7 +280,7 @@
     };
 
     /*************************************************************************
-     * 2. СИДЕРАЛНО ИЗЧИСЛИТЕЛНО ЯДРО
+     * 2. СИДЕРАЛНО ИЗЧИСЛИТЕЛНО ЯДРО (VSOP87 / ELP2000 + Swiss Eph WASM мост)
      *************************************************************************/
     const DEG2RAD = Math.PI / 180;
     const RAD2DEG = 180 / Math.PI;
@@ -294,30 +297,76 @@
       return (date.getTime() - j2000) / 86400000;
     }
 
+    /**
+     * Архитектурен мост за Swiss Ephemeris (WASM).
+     * Ако по-късно заредиш swe_wasm (например чрез WebAssembly модул),
+     * регистрирай го тук и getSiderealLongitude ще го използва приоритетно.
+     */
+    window.SwissEphBridge = {
+      isReady: false,
+      calcSiderealLongitude: null // function(planetId, date, ayanamsaKey) => number | null
+    };
+
+    const BODY_MAP = {
+      sun: 'Sun',
+      moon: 'Moon',
+      mercury: 'Mercury',
+      venus: 'Venus',
+      mars: 'Mars',
+      jupiter: 'Jupiter',
+      saturn: 'Saturn'
+    };
+
     /** Изчислява Аянамша за дадена дата и избрана система */
     function getAyanamsa(date, systemKey) {
       if (systemKey === 'tropical') return 0;
       const d = daysSinceJ2000(date);
       const years = d / 365.2425;
       const sys = AYANAMSA_SYSTEMS[systemKey] || AYANAMSA_SYSTEMS.lahiri;
-      const precessionPerYear = 50.290966 / 3600; // ~0.0139697° на година
-      return sys.base2000 + years * precessionPerYear;
+      // По-точна квадратична прецесия (IAU) вместо линейно приближение
+      const t = years / 100.0;
+      const precessionArcsec = 5028.796195 * t + 1.1054348 * t * t;
+      return sys.base2000 + precessionArcsec / 3600.0;
     }
 
-    /** Аналитична тропическа екклиптична дължина на планета (уравнение на центъра) */
-    function getTropicalLongitude(planet, d) {
+    /** Аналитична тропическа екклиптична дължина (fallback ако CDN не е достъпен) */
+    function getTropicalLongitudeFallback(planet, d) {
       const L = norm360(planet.L0 + planet.rate * d);
       const M = norm360(planet.M0 + planet.Mrate * d) * DEG2RAD;
       const e = planet.e;
-      // Приближено уравнение на центъра (Кеплер до 2-ри ред)
       const C = (2 * e * Math.sin(M) + 1.25 * e * e * Math.sin(2 * M)) * RAD2DEG;
       return norm360(L + C);
     }
 
-    /** Сидерална дължина = Тропическа - Аянамша */
+    /** Високоточна геоцентрична тропическа дължина чрез astronomy-engine (VSOP87/ELP2000) */
+    function getTropicalLongitude(planet, date) {
+      if (typeof Astronomy !== 'undefined' && BODY_MAP[planet.id]) {
+        const astroTime = new Astronomy.AstroTime(date);
+        if (planet.id === 'sun') {
+          const sunPos = Astronomy.SunPosition(astroTime);
+          return norm360(sunPos.elon);
+        }
+        if (planet.id === 'moon') {
+          const moonPos = Astronomy.EclipticGeoMoon(astroTime);
+          return norm360(moonPos.lon);
+        }
+        const body = Astronomy.Body[BODY_MAP[planet.id]];
+        const vec = Astronomy.GeoVector(body, astroTime, true);
+        const ecl = Astronomy.Ecliptic(vec);
+        return norm360(ecl.elon);
+      }
+      return getTropicalLongitudeFallback(planet, daysSinceJ2000(date));
+    }
+
+    /** Сидерална дължина = Тропическа - Аянамша (с приоритет за SwissEphBridge) */
     function getSiderealLongitude(planet, date, systemKey) {
-      const d = daysSinceJ2000(date);
-      const trop = getTropicalLongitude(planet, d);
+      if (window.SwissEphBridge && window.SwissEphBridge.isReady && typeof window.SwissEphBridge.calcSiderealLongitude === 'function') {
+        const sweLon = window.SwissEphBridge.calcSiderealLongitude(planet.id, date, systemKey);
+        if (typeof sweLon === 'number' && !Number.isNaN(sweLon)) {
+          return norm360(sweLon);
+        }
+      }
+      const trop = getTropicalLongitude(planet, date);
       const ayanamsa = getAyanamsa(date, systemKey);
       return norm360(trop - ayanamsa);
     }
