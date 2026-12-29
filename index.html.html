@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Сидерален 3D Транзитен Визуализатор</title>
+
+  <!-- Tailwind CSS за модерни и адаптивни стилове -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js и OrbitControls (r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #05070d;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f1f5f9;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .glass-panel {
+      background: rgba(10, 14, 24, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Персонализиран плъзгач за времевата линия */
+    input[type="range"].timeline-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(168, 85, 247, 0.35), rgba(244, 63, 94, 0.25));
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].timeline-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].timeline-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    input[type="range"].timeline-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+    }
+
+    /* Скролбар за мобилен списък с планети */
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL сцена -->
+  <div id="canvas-container"></div>
+
+  <!-- Горен ляв панел: Заглавие, дата и Аянамша -->
+  <header class="fixed top-4 left-4 z-10 max-w-xs sm:max-w-sm glass-panel rounded-2xl p-4 pointer-events-auto">
+    <div class="flex items-center gap-2 mb-1">
+      <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+      <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white">
+        Сидерален 3D Транзитен Визуализатор
+      </h1>
+    </div>
+    <p class="text-[11px] sm:text-xs text-slate-400 mb-3">
+      Прототип с аналитични ефемериди (J2000) — готов за замяна със Swiss Ephemeris.
+    </p>
+    <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-white/10 pt-2.5">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Дата</div>
+        <div id="display-date" class="text-sm sm:text-base font-semibold text-sky-300">—</div>
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Аянамша</div>
+        <div id="display-ayanamsa" class="text-xs sm:text-sm font-medium text-purple-300">—</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Горен десен панел: Текущи сидерални позиции на планетите -->
+  <aside class="fixed top-4 right-4 z-10 w-56 sm:w-64 glass-panel rounded-2xl p-3.5 pointer-events-auto hidden sm:block">
+    <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10">
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Позиции на планетите</h2>
+      <span id="aspect-count-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/20">0 аспекта</span>
+    </div>
+    <ul id="planet-list" class="space-y-1.5 text-xs custom-scroll max-h-60 overflow-y-auto pr-1">
+      <!-- Попълва се динамично от JavaScript -->
+    </ul>
+  </aside>
+
+  <!-- Мобилен бутон за преглед на позициите -->
+  <button id="toggle-planets-mobile" class="fixed top-4 right-4 z-20 sm:hidden glass-panel rounded-xl px-3 py-2 text-xs font-medium text-sky-300">
+    Планети ▾
+  </button>
+
+  <!-- Долен контролен панел: Времева линия и настройки -->
+  <footer class="fixed bottom-4 left-4 right-4 z-10 glass-panel rounded-2xl p-3 sm:p-4 pointer-events-auto max-w-6xl mx-auto">
+    <!-- Времева линия (Timeline Scrubber) -->
+    <div class="flex items-center gap-3 mb-3">
+      <button id="play-pause-btn" title="Старт / Пауза" class="flex-shrink-0 w-9 h-9 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 transition flex items-center justify-center text-slate-950 font-bold shadow-[0_0_15px_rgba(56,189,248,0.4)]">
+        <svg id="play-icon" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="pause-icon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      </button>
+
+      <div class="flex-1 flex flex-col gap-1">
+        <input id="day-slider" type="range" min="0" max="364" step="0.25" value="0" class="timeline-slider" />
+        <div class="flex justify-between text-[10px] text-slate-400 px-0.5 font-medium">
+          <span>Яну</span><span>Фев</span><span>Мар</span><span>Апр</span><span>Май</span><span>Юни</span>
+          <span>Юли</span><span>Авг</span><span>Сеп</span><span>Окт</span><span>Ное</span><span>Дек</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Долен ред контроли -->
+    <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+      <!-- Ляво: Година, Аянамша, Скорост -->
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5">
+          <span class="text-slate-400">Година:</span>
+          <input id="year-input" type="number" min="1950" max="2100" value="2026" class="bg-transparent text-white font-semibold w-14 focus:outline-none text-center" />
+        </label>
+
+        <label class="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5">
+          <span class="text-slate-400">Система:</span>
+          <select id="ayanamsa-select" class="bg-transparent text-sky-300 font-medium focus:outline-none cursor-pointer">
+            <option value="lahiri" class="bg-slate-900">Lahiri (Chitrapaksha)</option>
+            <option value="fagan" class="bg-slate-900">Fagan-Bradley</option>
+            <option value="raman" class="bg-slate-900">Raman</option>
+            <option value="tropical" class="bg-slate-900">Тропическа (0°)</option>
+          </select>
+        </label>
+
+        <button id="speed-btn" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-2.5 py-1.5 text-slate-200 font-medium transition">
+          1x
+        </button>
+      </div>
+
+      <!-- Среда: Превключватели за визуални слоеве -->
+      <div class="flex items-center gap-2">
+        <button id="toggle-aspects" class="px-2.5 py-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/20 text-emerald-300 font-medium transition hover:bg-emerald-500/30">
+          Аспекти
+        </button>
+        <button id="toggle-ribbons" class="px-2.5 py-1.5 rounded-xl border border-purple-400/30 bg-purple-500/20 text-purple-300 font-medium transition hover:bg-purple-500/30">
+          Траектории
+        </button>
+      </div>
+
+      <!-- Дясно: Камера -->
+      <div class="flex items-center gap-1.5">
+        <button data-view="3d" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-medium transition">
+          3D Перспектива
+        </button>
+        <button data-view="wheel" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition">
+          Колело
+        </button>
+        <button data-view="side" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition">
+          Странично
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /*************************************************************************
+     * 1. АСТРОЛОГИЧНИ ДАННИ И КОНСТАНТИ
+     *************************************************************************/
+    const ZODIAC_SIGNS = [
+      { name: 'Овен',      symbol: '♈', color: '#f43f5e' },
+      { name: 'Телец',     symbol: '♉', color: '#10b981' },
+      { name: 'Близнаци',  symbol: '♊', color: '#f59e0b' },
+      { name: 'Рак',       symbol: '♋', color: '#38bdf8' },
+      { name: 'Лъв',       symbol: '♌', color: '#fb923c' },
+      { name: 'Дева',      symbol: '♍', color: '#84cc16' },
+      { name: 'Везни',     symbol: '♎', color: '#a78bfa' },
+      { name: 'Скорпион',  symbol: '♏', color: '#e11d48' },
+      { name: 'Стрелец',   symbol: '♐', color: '#f97316' },
+      { name: 'Козирог',   symbol: '♑', color: '#64748b' },
+      { name: 'Водолей',   symbol: '♒', color: '#06b6d4' },
+      { name: 'Риби',      symbol: '♓', color: '#818cf8' }
+    ];
+
+    // Планети с аналитични средни орбитални елементи (епоха J2000.0)
+    // За максимална точност при продукция тези формули могат да се заменят със Swiss Ephemeris.
+    const PLANETS = [
+      {
+        id: 'sun', name: 'Слънце', symbol: '☉', color: 0xfacc15, hex: '#facc15', radius: 5.5,
+        L0: 280.46646, rate: 0.98564736, M0: 357.52911, Mrate: 0.98560028, e: 0.0167086, size: 0.28
+      },
+      {
+        id: 'moon', name: 'Луна', symbol: '☽', color: 0xe2e8f0, hex: '#e2e8f0', radius: 5.1,
+        L0: 218.3165, rate: 13.17639648, M0: 134.9634, Mrate: 13.06499295, e: 0.0549, size: 0.21
+      },
+      {
+        id: 'mercury', name: 'Меркурий', symbol: '☿', color: 0x2dd4bf, hex: '#2dd4bf', radius: 4.7,
+        L0: 252.2509, rate: 4.09233445, M0: 174.7948, Mrate: 4.09233445, e: 0.20563, size: 0.17
+      },
+      {
+        id: 'venus', name: 'Венера', symbol: '♀', color: 0xf472b6, hex: '#f472b6', radius: 4.35,
+        L0: 181.9798, rate: 1.60213034, M0: 50.4161, Mrate: 1.60213034, e: 0.00677, size: 0.22
+      },
+      {
+        id: 'mars', name: 'Марс', symbol: '♂', color: 0xef4444, hex: '#ef4444', radius: 4.0,
+        L0: 355.4330, rate: 0.52403295, M0: 19.3730, Mrate: 0.52402068, e: 0.09340, size: 0.22
+      },
+      {
+        id: 'jupiter', name: 'Юпитер', symbol: '♃', color: 0x38bdf8, hex: '#38bdf8', radius: 3.6,
+        L0: 34.3515, rate: 0.08309121, M0: 20.0202, Mrate: 0.08308529, e: 0.04849, size: 0.30
+      },
+      {
+        id: 'saturn', name: 'Сатурн', symbol: '♄', color: 0xa78bfa, hex: '#a78bfa', radius: 3.2,
+        L0: 50.0774, rate: 0.03345965, M0: 317.0207, Mrate: 0.03344414, e: 0.05551, size: 0.27
+      }
+    ];
+
+    // Главни астрологични аспекти
+    const ASPECTS = [
+      { name: 'Съвпад',     angle: 0,   orb: 6, color: 0xfacc15 },
+      { name: 'Секстил',    angle: 60,  orb: 5, color: 0x34d399 },
+      { name: 'Квадратура', angle: 90,  orb: 6, color: 0xf43f5e },
+      { name: 'Тригон',     angle: 120, orb: 6, color: 0x38bdf8 },
+      { name: 'Опозиция',   angle: 180, orb: 6, color: 0xfb7185 }
+    ];
+
+    // Системи Аянамша (стойност към J2000.0 + годишна прецесия ~50.29")
+    const AYANAMSA_SYSTEMS = {
+      lahiri:   { label: 'Lahiri',         base2000: 23.85709 },
+      fagan:    { label: 'Fagan-Bradley',  base2000: 24.73640 },
+      raman:    { label: 'Raman',          base2000: 22.41700 },
+      tropical: { label: 'Тропическа',     base2000: 0.00000  }
+    };
+
+    /*************************************************************************
+     * 2. СИДЕРАЛНО ИЗЧИСЛИТЕЛНО ЯДРО
+     *************************************************************************/
+    const DEG2RAD = Math.PI / 180;
+    const RAD2DEG = 180 / Math.PI;
+
+    function norm360(deg) {
+      let r = deg % 360;
+      if (r < 0) r += 360;
+      return r;
+    }
+
+    /** Изчислява Юлиански дни спрямо епоха J2000.0 (1 януари 2000, 12:00 UTC) */
+    function daysSinceJ2000(date) {
+      const j2000 = Date.UTC(2000, 0, 1, 12, 0, 0);
+      return (date.getTime() - j2000) / 86400000;
+    }
+
+    /** Изчислява Аянамша за дадена дата и избрана система */
+    function getAyanamsa(date, systemKey) {
+      if (systemKey === 'tropical') return 0;
+      const d = daysSinceJ2000(date);
+      const years = d / 365.2425;
+      const sys = AYANAMSA_SYSTEMS[systemKey] || AYANAMSA_SYSTEMS.lahiri;
+      const precessionPerYear = 50.290966 / 3600; // ~0.0139697° на година
+      return sys.base2000 + years * precessionPerYear;
+    }
+
+    /** Аналитична тропическа екклиптична дължина на планета (уравнение на центъра) */
+    function getTropicalLongitude(planet, d) {
+      const L = norm360(planet.L0 + planet.rate * d);
+      const M = norm360(planet.M0 + planet.Mrate * d) * DEG2RAD;
+      const e = planet.e;
+      // Приближено уравнение на центъра (Кеплер до 2-ри ред)
+      const C = (2 * e * Math.sin(M) + 1.25 * e * e * Math.sin(2 * M)) * RAD2DEG;
+      return norm360(L + C);
+    }
+
+    /** Сидерална дължина = Тропическа - Аянамша */
+    function getSiderealLongitude(planet, date, systemKey) {
+      const d = daysSinceJ2000(date);
+      const trop = getTropicalLongitude(planet, d);
+      const ayanamsa = getAyanamsa(date, systemKey);
+      return norm360(trop - ayanamsa);
+    }
+
+    function formatDegreeSign(deg) {
+      const signIdx = Math.floor(deg / 30) % 12;
+      const inSign = deg % 30;
+      const d = Math.floor(inSign);
+      const m = Math.floor((inSign - d) * 60);
+      return {
+        sign: ZODIAC_SIGNS[signIdx],
+        text: d.toString().padStart(2, '0') + '\u00B0' + m.toString().padStart(2, '0') + '\u2032'
+      };
+    }
+
+    function getDateFromYearAndDay(year, dayOfYear) {
+      const start = new Date(Date.UTC(year, 0, 1, 12, 0, 0));
+      return new Date(start.getTime() + dayOfYear * 86400000);
+    }
+
+    /*************************************************************************
+     * 3. THREE.JS СЦЕНА, КАМЕРА И ПОМОЩНИ ФУНКЦИИ
+     *************************************************************************/
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x05070d, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(14, 7.5, 16);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 4;
+    controls.maxDistance = 60;
+
+    // Осветление
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+    scene.add(ambientLight);
+    const pointLight = new THREE.PointLight(0x38bdf8, 1.4, 50);
+    pointLight.position.set(10, 10, 10);
+    scene.add(pointLight);
+
+    /** Създава текстов sprite с прозрачен фон за символи и имена */
+    function createTextSprite(text, color = '#ffffff', fontSize = 64, scale = 1.0) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = color;
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+      const sprite = new THREE.Sprite(material);
+      sprite.scale.set(scale * 1.6, scale * 0.8, 1);
+      return sprite;
+    }
+
+    // Звезден фон
+    function buildStarfield() {
+      const count = 2200;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const r = 35 + Math.random() * 75;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        positions[i * 3 + 2] = r * Math.cos(phi);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.16, transparent: true, opacity: 0.75 });
+      scene.add(new THREE.Points(geo, mat));
+    }
+    buildStarfield();
+
+    /*************************************************************************
+     * 4. ЗОДИАКАЛНО КОЛЕЛО (Разположено в равнината XY, движи се по Z)
+     *************************************************************************/
+    const WHEEL_RADIUS = 6.4;
+    const RIBBON_LENGTH = 26; // Дължина на годишната времева ос по Z
+    const wheelGroup = new THREE.Group();
+    scene.add(wheelGroup);
+
+    function buildZodiacWheel() {
+      // Външен и вътрешен светещ пръстен
+      const outerRingGeo = new THREE.RingGeometry(WHEEL_RADIUS - 0.08, WHEEL_RADIUS + 0.08, 128);
+      const outerRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+      wheelGroup.add(new THREE.Mesh(outerRingGeo, outerRingMat));
+
+      const innerRingGeo = new THREE.RingGeometry(WHEEL_RADIUS - 1.15, WHEEL_RADIUS - 1.10, 128);
+      const innerRingMat = new THREE.MeshBasicMaterial({ color: 0x64748b, side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
+      wheelGroup.add(new THREE.Mesh(innerRingGeo, innerRingMat));
+
+      // Деления на 12-те знака и по-малки градусни черти
+      const tickPositions = [];
+      for (let deg = 0; deg < 360; deg += 5) {
+        const rad = deg * DEG2RAD;
+        const isSign = deg % 30 === 0;
+        const rInner = isSign ? WHEEL_RADIUS - 1.12 : WHEEL_RADIUS - 0.25;
+        const rOuter = WHEEL_RADIUS;
+        tickPositions.push(
+          Math.cos(rad) * rInner, Math.sin(rad) * rInner, 0,
+          Math.cos(rad) * rOuter, Math.sin(rad) * rOuter, 0
+        );
+      }
+      const ticksGeo = new THREE.BufferGeometry();
+      ticksGeo.setAttribute('position', new THREE.Float32BufferAttribute(tickPositions, 3));
+      const ticksMat = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.5 });
+      wheelGroup.add(new THREE.LineSegments(ticksGeo, ticksMat));
+
+      // Глифове и български имена на знаците
+      ZODIAC_SIGNS.forEach((sign, i) => {
+        const midAngle = (i * 30 + 15) * DEG2RAD;
+        const gx = Math.cos(midAngle) * (WHEEL_RADIUS + 0.55);
+        const gy = Math.sin(midAngle) * (WHEEL_RADIUS + 0.55);
+        const glyphSprite = createTextSprite(sign.symbol, sign.color, 64, 1.0);
+        glyphSprite.position.set(gx, gy, 0.05);
+        wheelGroup.add(glyphSprite);
+
+        const lx = Math.cos(midAngle) * (WHEEL_RADIUS + 1.25);
+        const ly = Math.sin(midAngle) * (WHEEL_RADIUS + 1.25);
+        const labelSprite = createTextSprite(sign.name, '#cbd5e1', 30, 0.85);
+        labelSprite.position.set(lx, ly, 0.05);
+        wheelGroup.add(labelSprite);
+      });
+    }
+    buildZodiacWheel();
+
+    // Контейнери за динамични обекти
+    const ribbonsGroup = new THREE.Group();
+    scene.add(ribbonsGroup);
+
+    const aspectsGroup = new THREE.Group();
+    wheelGroup.add(aspectsGroup);
+
+    const planetMarkers = {};
+    PLANETS.forEach(p => {
+      const markerGroup = new THREE.Group();
+      const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(p.size, 20, 20),
+        new THREE.MeshBasicMaterial({ color: p.color })
+      );
+      markerGroup.add(sphere);
+
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(p.size * 1.5, 16, 16),
+        new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.25 })
+      );
+      markerGroup.add(halo);
+
+      const glyph = createTextSprite(p.symbol, p.hex, 58, 0.72);
+      glyph.position.set(0, p.size + 0.35, 0.1);
+      markerGroup.add(glyph);
+
+      wheelGroup.add(markerGroup);
+      planetMarkers[p.id] = markerGroup;
+    });
+
+    // Времева ос (централна линия по Z)
+    const axisGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, -RIBBON_LENGTH / 2),
+      new THREE.Vector3(0, 0, RIBBON_LENGTH / 2)
+    ]);
+    const axisLine = new THREE.Line(axisGeo, new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.6 }));
+    scene.add(axisLine);
+
+    /*************************************************************************
+     * 5. ГЕНЕРИРАНЕ НА 3D ТРАЕКТОРИИ (ЛЕНТИ) ЗА ЦЯЛАТА ГОДИНА
+     *************************************************************************/
+    let currentYear = 2026;
+    let currentDay = 0;
+    let currentAyanamsa = 'lahiri';
+    let showAspects = true;
+    let showRibbons = true;
+    let isPlaying = false;
+    let speedMultiplier = 1;
+
+    function rebuildYearRibbons() {
+      // Изчистване на старите ленти
+      while (ribbonsGroup.children.length > 0) {
+        const obj = ribbonsGroup.children.pop();
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      }
+
+      const samples = 180; // Брой точки по оста на времето за плавна крива
+      PLANETS.forEach(p => {
+        const points = [];
+        for (let s = 0; s <= samples; s++) {
+          const day = (s / samples) * 365;
+          const date = getDateFromYearAndDay(currentYear, day);
+          const lon = getSiderealLongitude(p, date, currentAyanamsa);
+          const angle = lon * DEG2RAD;
+          const z = (day / 365 - 0.5) * RIBBON_LENGTH;
+          points.push(new THREE.Vector3(Math.cos(angle) * p.radius, Math.sin(angle) * p.radius, z));
+        }
+
+        const curve = new THREE.CatmullRomCurve3(points);
+        const tubeGeo = new THREE.TubeGeometry(curve, 180, 0.045, 6, false);
+        const tubeMat = new THREE.MeshBasicMaterial({
+          color: p.color,
+          transparent: true,
+          opacity: p.id === 'moon' ? 0.35 : 0.72
+        });
+        ribbonsGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+      });
+
+      ribbonsGroup.visible = showRibbons;
+    }
+
+    /*************************************************************************
+     * 6. ОБНОВЯВАНЕ НА ПОЗИЦИЯТА ЗА ИЗБРАНИЯ ДЕН И АСПЕКТИТЕ
+     *************************************************************************/
+    const displayDateEl = document.getElementById('display-date');
+    const displayAyanamsaEl = document.getElementById('display-ayanamsa');
+    const planetListEl = document.getElementById('planet-list');
+    const aspectBadgeEl = document.getElementById('aspect-count-badge');
+
+    const BG_MONTHS = ['Януари','Февруари','Март','Април','Май','Юни','Юли','Август','Септември','Октомври','Ноември','Декември'];
+
+    function updateSceneForCurrentDate() {
+      const date = getDateFromYearAndDay(currentYear, currentDay);
+      const ayanamsaVal = getAyanamsa(date, currentAyanamsa);
+
+      // Преместване на Зодиакалното колело по Z-оста
+      const zPos = (currentDay / 365 - 0.5) * RIBBON_LENGTH;
+      wheelGroup.position.z = zPos;
+
+      // Обновяване на текста в горния ляв панел
+      const dayNum = date.getUTCDate();
+      const monthName = BG_MONTHS[date.getUTCMonth()];
+      displayDateEl.textContent = dayNum + ' ' + monthName + ' ' + date.getUTCFullYear();
+      displayAyanamsaEl.textContent = AYANAMSA_SYSTEMS[currentAyanamsa].label + ' (' + ayanamsaVal.toFixed(3) + '\u00B0)';
+
+      // Изчисляване и позициониране на планетите
+      const currentPositions = [];
+      let listHtml = '';
+
+      PLANETS.forEach(function (p) {
+        const lon = getSiderealLongitude(p, date, currentAyanamsa);
+        const rad = lon * DEG2RAD;
+        const x = Math.cos(rad) * p.radius;
+        const y = Math.sin(rad) * p.radius;
+
+        planetMarkers[p.id].position.set(x, y, 0);
+        currentPositions.push({ planet: p, lon: lon, x: x, y: y });
+
+        const fmt = formatDegreeSign(lon);
+        listHtml +=
+          '<li class="flex items-center justify-between py-0.5 border-b border-white/5 last:border-0">' +
+            '<span class="flex items-center gap-1.5 font-medium" style="color:' + p.hex + '">' +
+              '<span class="text-sm">' + p.symbol + '</span>' +
+              '<span class="text-slate-200">' + p.name + '</span>' +
+            '</span>' +
+            '<span class="text-slate-300 font-mono text-[11px]">' +
+              '<span style="color:' + fmt.sign.color + '">' + fmt.sign.symbol + '</span> ' + fmt.text +
+            '</span>' +
+          '</li>';
+      });
+
+      planetListEl.innerHTML = listHtml;
+
+      // Изчисляване и чертане на линиите на аспектите
+      while (aspectsGroup.children.length > 0) {
+        const obj = aspectsGroup.children.pop();
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      aspectBadgeEl.textContent = aspectCount + ' аспекта';
+    }
+
+      let aspectCount = 0;
+      if (showAspects) {
+        for (let i = 0; i < currentPositions.length; i++) {
+          for (let j = i + 1; j < currentPositions.length; j++) {
+            const a = currentPositions[i];
+            const b = currentPositions[j];
+            let diff = Math.abs(a.lon - b.lon);
+            if (diff > 180) diff = 360 - diff;
+
+            for (const asp of ASPECTS) {
+              if (Math.abs(diff - asp.angle) <= asp.orb) {
+                aspectCount++;
+                const lineGeo = new THREE.BufferGeometry().setFromPoints([
+                  new THREE.Vector3(a.x, a.y, -0.02),
+                  new THREE.Vector3(b.x, b.y, -0.02)
+                ]);
+                const lineMat = new THREE.LineBasicMaterial({
+                  color: asp.color,
+                  transparent: true,
+                  opacity: 0.65
+                });
+                aspectsGroup.add(new THREE.Line(lineGeo, lineMat));
+                break;
+              }
+            }
+          }
+        }
+      }
+      aspectBadgeEl.textContent = `${aspectCount} аспекта`;
+    }
+
+    /*************************************************************************
+     * 7. ПОТРЕБИТЕЛСКИ ИНТЕРФЕЙС И СЪБИТИЯ
+     *************************************************************************/
+    const daySlider = document.getElementById('day-slider');
+    const yearInput = document.getElementById('year-input');
+    const ayanamsaSelect = document.getElementById('ayanamsa-select');
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const playIcon = document.getElementById('play-icon');
+    const pauseIcon = document.getElementById('pause-icon');
+    const speedBtn = document.getElementById('speed-btn');
+    const toggleAspectsBtn = document.getElementById('toggle-aspects');
+    const toggleRibbonsBtn = document.getElementById('toggle-ribbons');
+    const togglePlanetsMobile = document.getElementById('toggle-planets-mobile');
+    const asidePanel = document.querySelector('aside');
+
+    // Стартиране на днешната дата (ако годината съвпада)
+    const now = new Date();
+    currentYear = now.getUTCFullYear();
+    yearInput.value = currentYear;
+    const startOfYear = Date.UTC(currentYear, 0, 1);
+    currentDay = Math.min(364, Math.max(0, (now.getTime() - startOfYear) / 86400000));
+    daySlider.value = currentDay;
+
+    daySlider.addEventListener('input', (e) => {
+      currentDay = parseFloat(e.target.value);
+      updateSceneForCurrentDate();
+    });
+
+    yearInput.addEventListener('change', (e) => {
+      const y = parseInt(e.target.value, 10);
+      if (!isNaN(y) && y >= 1950 && y <= 2100) {
+        currentYear = y;
+        rebuildYearRibbons();
+        updateSceneForCurrentDate();
+      }
+    });
+
+    ayanamsaSelect.addEventListener('change', (e) => {
+      currentAyanamsa = e.target.value;
+      rebuildYearRibbons();
+      updateSceneForCurrentDate();
+    });
+
+    playPauseBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      playIcon.classList.toggle('hidden', isPlaying);
+      pauseIcon.classList.toggle('hidden', !isPlaying);
+    });
+
+    const SPEEDS = [1, 2, 5];
+    let speedIdx = 0;
+    speedBtn.addEventListener('click', () => {
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      speedMultiplier = SPEEDS[speedIdx];
+      speedBtn.textContent = `${speedMultiplier}x`;
+    });
+
+    toggleAspectsBtn.addEventListener('click', () => {
+      showAspects = !showAspects;
+      toggleAspectsBtn.classList.toggle('opacity-40', !showAspects);
+      updateSceneForCurrentDate();
+    });
+
+    toggleRibbonsBtn.addEventListener('click', () => {
+      showRibbons = !showRibbons;
+      ribbonsGroup.visible = showRibbons;
+      toggleRibbonsBtn.classList.toggle('opacity-40', !showRibbons);
+    });
+
+    togglePlanetsMobile.addEventListener('click', () => {
+      asidePanel.classList.toggle('hidden');
+    });
+
+    // Пресети за камерата
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const view = btn.dataset.view;
+        const z = wheelGroup.position.z;
+        if (view === '3d') {
+          camera.position.set(14, 7.5, z + 15);
+          controls.target.set(0, 0, z);
+        } else if (view === 'wheel') {
+          camera.position.set(0, 0, z + 18);
+          controls.target.set(0, 0, z);
+        } else if (view === 'side') {
+          camera.position.set(22, 2, 0);
+          controls.target.set(0, 0, 0);
+        }
+        controls.update();
+      });
+    });
+
+    // Адаптация при промяна на размера на прозореца
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /*************************************************************************
+     * 8. ГЛАВЕН ЦИКЪЛ НА АНИМАЦИЯТА
+     *************************************************************************/
+    let lastTime = performance.now();
+
+    function animate(nowMs) {
+      requestAnimationFrame(animate);
+      const dt = (nowMs - lastTime) / 1000;
+      lastTime = nowMs;
+
+      if (isPlaying) {
+        currentDay += dt * 12 * speedMultiplier;
+        if (currentDay >= 364.9) {
+          currentDay = 0;
+        }
+        daySlider.value = currentDay;
+        updateSceneForCurrentDate();
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      rebuildYearRibbons();
+      updateSceneForCurrentDate();
+      const z = wheelGroup.position.z;
+      camera.position.set(14, 7.5, z + 15);
+      controls.target.set(0, 0, z);
+      controls.update();
+      animate(performance.now());
+    };
+  </script>
+</body>
+</html>
