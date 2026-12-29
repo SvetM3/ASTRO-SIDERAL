@@ -215,49 +215,49 @@
      * 1. АСТРОЛОГИЧНИ ДАННИ И КОНСТАНТИ
      *************************************************************************/
     const ZODIAC_SIGNS = [
-      { name: 'Овен',      symbol: '♈', color: '#f43f5e' },
-      { name: 'Телец',     symbol: '♉', color: '#10b981' },
-      { name: 'Близнаци',  symbol: '♊', color: '#f59e0b' },
-      { name: 'Рак',       symbol: '♋', color: '#38bdf8' },
-      { name: 'Лъв',       symbol: '♌', color: '#fb923c' },
-      { name: 'Дева',      symbol: '♍', color: '#84cc16' },
-      { name: 'Везни',     symbol: '♎', color: '#a78bfa' },
-      { name: 'Скорпион',  symbol: '♏', color: '#e11d48' },
-      { name: 'Стрелец',   symbol: '♐', color: '#f97316' },
-      { name: 'Козирог',   symbol: '♑', color: '#64748b' },
-      { name: 'Водолей',   symbol: '♒', color: '#06b6d4' },
-      { name: 'Риби',      symbol: '♓', color: '#818cf8' }
+      { name: 'Овен',      symbol: '\u2648', color: '#f43f5e' },
+      { name: 'Телец',     symbol: '\u2649', color: '#10b981' },
+      { name: 'Близнаци',  symbol: '\u264A', color: '#f59e0b' },
+      { name: 'Рак',       symbol: '\u264B', color: '#38bdf8' },
+      { name: 'Лъв',       symbol: '\u264C', color: '#fb923c' },
+      { name: 'Дева',      symbol: '\u264D', color: '#84cc16' },
+      { name: 'Везни',     symbol: '\u264E', color: '#a78bfa' },
+      { name: 'Скорпион',  symbol: '\u264F', color: '#e11d48' },
+      { name: 'Стрелец',   symbol: '\u2650', color: '#f97316' },
+      { name: 'Козирог',   symbol: '\u2651', color: '#64748b' },
+      { name: 'Водолей',   symbol: '\u2652', color: '#06b6d4' },
+      { name: 'Риби',      symbol: '\u2653', color: '#818cf8' }
     ];
 
     // Планети с аналитични средни орбитални елементи (епоха J2000.0)
     // За максимална точност при продукция тези формули могат да се заменят със Swiss Ephemeris.
     const PLANETS = [
       {
-        id: 'sun', name: 'Слънце', symbol: '☉', color: 0xfacc15, hex: '#facc15', radius: 5.5,
+        id: 'sun', name: 'Слънце', symbol: '\u2609', color: 0xfacc15, hex: '#facc15', radius: 5.5,
         L0: 280.46646, rate: 0.98564736, M0: 357.52911, Mrate: 0.98560028, e: 0.0167086, size: 0.28
       },
       {
-        id: 'moon', name: 'Луна', symbol: '☽', color: 0xe2e8f0, hex: '#e2e8f0', radius: 5.1,
+        id: 'moon', name: 'Луна', symbol: '\u263D', color: 0xe2e8f0, hex: '#e2e8f0', radius: 5.1,
         L0: 218.3165, rate: 13.17639648, M0: 134.9634, Mrate: 13.06499295, e: 0.0549, size: 0.21
       },
       {
-        id: 'mercury', name: 'Меркурий', symbol: '☿', color: 0x2dd4bf, hex: '#2dd4bf', radius: 4.7,
+        id: 'mercury', name: 'Меркурий', symbol: '\u263F', color: 0x2dd4bf, hex: '#2dd4bf', radius: 4.7,
         L0: 252.2509, rate: 4.09233445, M0: 174.7948, Mrate: 4.09233445, e: 0.20563, size: 0.17
       },
       {
-        id: 'venus', name: 'Венера', symbol: '♀', color: 0xf472b6, hex: '#f472b6', radius: 4.35,
+        id: 'venus', name: 'Венера', symbol: '\u2640', color: 0xf472b6, hex: '#f472b6', radius: 4.35,
         L0: 181.9798, rate: 1.60213034, M0: 50.4161, Mrate: 1.60213034, e: 0.00677, size: 0.22
       },
       {
-        id: 'mars', name: 'Марс', symbol: '♂', color: 0xef4444, hex: '#ef4444', radius: 4.0,
+        id: 'mars', name: 'Марс', symbol: '\u2642', color: 0xef4444, hex: '#ef4444', radius: 4.0,
         L0: 355.4330, rate: 0.52403295, M0: 19.3730, Mrate: 0.52402068, e: 0.09340, size: 0.22
       },
       {
-        id: 'jupiter', name: 'Юпитер', symbol: '♃', color: 0x38bdf8, hex: '#38bdf8', radius: 3.6,
+        id: 'jupiter', name: 'Юпитер', symbol: '\u2643', color: 0x38bdf8, hex: '#38bdf8', radius: 3.6,
         L0: 34.3515, rate: 0.08309121, M0: 20.0202, Mrate: 0.08308529, e: 0.04849, size: 0.30
       },
       {
-        id: 'saturn', name: 'Сатурн', symbol: '♄', color: 0xa78bfa, hex: '#a78bfa', radius: 3.2,
+        id: 'saturn', name: 'Сатурн', symbol: '\u2644', color: 0xa78bfa, hex: '#a78bfa', radius: 3.2,
         L0: 50.0774, rate: 0.03345965, M0: 317.0207, Mrate: 0.03344414, e: 0.05551, size: 0.27
       }
     ];
@@ -421,7 +421,7 @@
       canvas.width = 256;
       canvas.height = 128;
       const ctx = canvas.getContext('2d');
-      ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+      ctx.font = '600 ' + fontSize + 'px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.shadowColor = color;
@@ -677,7 +677,7 @@
           }
         }
       }
-      aspectBadgeEl.textContent = `${aspectCount} аспекта`;
+      aspectBadgeEl.textContent = aspectCount + ' аспекта';
     }
 
     /*************************************************************************
@@ -734,7 +734,7 @@
     speedBtn.addEventListener('click', () => {
       speedIdx = (speedIdx + 1) % SPEEDS.length;
       speedMultiplier = SPEEDS[speedIdx];
-      speedBtn.textContent = `${speedMultiplier}x`;
+      speedBtn.textContent = speedMultiplier + 'x';
     });
 
     toggleAspectsBtn.addEventListener('click', () => {
