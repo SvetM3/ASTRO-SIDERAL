@@ -378,7 +378,7 @@
       const m = Math.floor((inSign - d) * 60);
       return {
         sign: ZODIAC_SIGNS[signIdx],
-        text: d.toString().padStart(2, '0') + '\u00B0' + m.toString().padStart(2, '0') + '\u2032'
+        text: String(d).padStart(2, '0') + '\u00B0' + String(m).padStart(2, '0') + '\u2032'
       };
     }
 
