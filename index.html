@@ -774,6 +774,20 @@
       }
     });
 
+    daySlider.addEventListener('input', (e) => {
+      currentDay = parseFloat(e.target.value);
+      updateSceneForCurrentDate();
+    });
+
+    yearInput.addEventListener('change', (e) => {
+      const y = parseInt(e.target.value, 10);
+      if (!isNaN(y) && y >= 1950 && y <= 2100) {
+        currentYear = y;
+        rebuildYearRibbons();
+        updateSceneForCurrentDate();
+      }
+    });
+
     ayanamsaSelect.addEventListener('change', (e) => {
       currentAyanamsa = e.target.value;
       rebuildYearRibbons();
