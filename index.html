@@ -131,7 +131,7 @@
   <aside class="fixed top-4 right-4 z-10 w-64 sm:w-80 glass-panel rounded-2xl p-3.5 pointer-events-auto hidden sm:block">
     <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10">
       <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Позиции на планетите</h2>
-      <span id="aspect-count-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/20">0 аспекта</span>
+      <button id="aspect-count-badge" type="button" title="Виж детайли за активните аспекти" class="text-[10px] px-2.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/30 transition cursor-pointer font-medium">0 аспекта</button>
     </div>
     <ul id="planet-list" class="space-y-2 text-xs custom-scroll max-h-72 overflow-y-auto pr-1">
       <!-- Попълва се динамично от JavaScript -->
@@ -261,6 +261,22 @@
     </div>
   </div>
 
+  <!-- Модален прозорец: Активни аспекти за деня -->
+  <div id="aspects-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-xl w-full p-5 sm:p-6 border border-white/15 relative max-h-[85vh] flex flex-col">
+      <button id="close-aspects-modal" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white flex items-center justify-center transition">
+        ✕
+      </button>
+      <div class="mb-3 pr-8">
+        <h3 class="text-base sm:text-lg font-semibold text-white">Активни аспекти за деня</h3>
+        <p id="aspects-modal-date" class="text-xs text-sky-300 mt-0.5">—</p>
+      </div>
+      <div id="aspects-modal-list" class="space-y-2.5 overflow-y-auto custom-scroll pr-1 text-xs leading-relaxed">
+        <!-- Попълва се динамично от JavaScript -->
+      </div>
+    </div>
+  </div>
+
   <script>
     /*************************************************************************
      * 1. АСТРОЛОГИЧНИ ДАННИ И КОНСТАНТИ
@@ -315,11 +331,31 @@
 
     // Главни астрологични аспекти
     const ASPECTS = [
-      { name: 'Съвпад',     angle: 0,   orb: 6, color: 0xfacc15 },
-      { name: 'Секстил',    angle: 60,  orb: 5, color: 0x34d399 },
-      { name: 'Квадратура', angle: 90,  orb: 6, color: 0xf43f5e },
-      { name: 'Тригон',     angle: 120, orb: 6, color: 0x38bdf8 },
-      { name: 'Опозиция',   angle: 180, orb: 6, color: 0xfb7185 }
+      {
+        name: 'Съвпад', angle: 0, orb: 6, color: 0xfacc15, hex: '#facc15', symbol: '\u260C',
+        meaning: 'Сливане и усилване на енергиите на двете планети — силен фокус и ново начало.',
+        advice: 'Добър момент за стартиране на цел, осъзнаване и насочване на вниманието към общата тема.'
+      },
+      {
+        name: 'Секстил', angle: 60, orb: 5, color: 0x34d399, hex: '#34d399', symbol: '\u26B9',
+        meaning: 'Хармонична възможност за лесен напредък, сътрудничество и свежи идеи.',
+        advice: 'Действай проактивно — използвай шанса, направи контакт, планирай или учи нещо ново.'
+      },
+      {
+        name: 'Квадратура', angle: 90, orb: 6, color: 0xf43f5e, hex: '#f43f5e', symbol: '\u25A1',
+        meaning: 'Динамично напрежение и триене, което подтиква към промяна и растеж.',
+        advice: 'Избягвай импулсивни конфликти. Насочи енергията в конкретна работа, спорт или решаване на проблем.'
+      },
+      {
+        name: 'Тригон', angle: 120, orb: 6, color: 0x38bdf8, hex: '#38bdf8', symbol: '\u25B3',
+        meaning: 'Плавна, естествена хармония, подкрепа и лекота в проявлението.',
+        advice: 'Разчитай на талантите си, завършвай проекти и се наслади на потока, без да се отпускаш прекалено.'
+      },
+      {
+        name: 'Опозиция', angle: 180, orb: 6, color: 0xfb7185, hex: '#fb7185', symbol: '\u260D',
+        meaning: 'Полярност и противопоставяне — нужда от баланс между две различни гледни точки.',
+        advice: 'Потърси компромис и златната среда. Изслушвай отсрещната страна и не действай крайно.'
+      }
     ];
 
     // Системи Аянамша (стойност към J2000.0 + годишна прецесия ~50.29")
@@ -356,6 +392,35 @@
       'Водолей':  'нестандартно, независимо и новаторски',
       'Риби':     'мечтателно, състрадателно и духовно'
     };
+
+    // Конкретни тълкувания по двойка планети (ключът е по реда в PLANETS)
+    const PAIR_THEMES = {
+      'sun-moon':        'Свързва съзнателната воля и емоционалните нужди — усещане за вътрешно съгласие или напрежение между желание и чувство.',
+      'sun-mercury':     'Засилва яснотата на ума, себеизразяването и фокуса върху разговори, идеи и решения.',
+      'sun-venus':       'Носи топлина, творчески усет, желание за красота, удоволствие и хармония в отношенията.',
+      'sun-mars':        'Увеличава енергията, амбицията и стремежа към действие — силен импулс да отстояваш целите си.',
+      'sun-jupiter':     'Разширява хоризонтите, носи оптимизъм, вяра в успеха и желание за развитие.',
+      'sun-saturn':      'Изисква зрялост, отговорност и дисциплина — тест за устойчивостта на плановете ти.',
+      'moon-mercury':    'Свързва чувствата и мислите — по-силна интуиция в общуването и нужда да споделиш какво усещаш.',
+      'moon-venus':      'Нежност, нужда от близост, уют и естетика; благоприятен тон за любов и семейство.',
+      'moon-mars':       'Повишава емоционалната реактивност, страстта и смелостта да защитиш важното за теб.',
+      'moon-jupiter':    'Щедрост, емоционален подем и нужда от смисъл, пътуване или нови преживявания.',
+      'moon-saturn':     'Сериозност, сдържаност и нужда от сигурни граници; време за търпение и самоконтрол.',
+      'mercury-venus':   'Дипломатична, приятна комуникация — добър момент за преговори, флирт, изкуство и помирение.',
+      'mercury-mars':    'Бърз, остър ум и директна реч — лесно се защитават позиции, но внимавай с резки думи.',
+      'mercury-jupiter': 'Широко мислене, големи идеи, учене и планиране в дългосрочен план.',
+      'mercury-saturn':  'Концентрация, логика и прецизност — подходящо за сериозен анализ, документи и структура.',
+      'venus-mars':      'Магнетизъм, страст и творчески заряд — динамика между привличане и лична инициатива.',
+      'venus-jupiter':   'Социална лекота, радост, късмет в партньорствата и желание за празнуване.',
+      'venus-saturn':    'Стабилност, лоялност и реализъм в чувствата и финансите; проверка на истинската стойност.',
+      'mars-jupiter':    'Смели действия, ентусиазъм и голям замах — важно е да не се разпилееш в твърде много посоки.',
+      'mars-saturn':     'Търпелива, упорита работа под натиск — енергията иска ясен план и дисциплина.',
+      'jupiter-saturn':  'Баланс между растеж и ограничения — ключов момент за дългосрочни житейски и кариерни решения.'
+    };
+
+    function getPairTheme(idA, idB) {
+      return PAIR_THEMES[idA + '-' + idB] || PAIR_THEMES[idB + '-' + idA] || '';
+    }
 
     const BODY_MAP = {
       sun: 'Sun',
@@ -664,6 +729,7 @@
     const aspectBadgeEl = document.getElementById('aspect-count-badge');
 
     const BG_MONTHS = ['Януари','Февруари','Март','Април','Май','Юни','Юли','Август','Септември','Октомври','Ноември','Декември'];
+    let currentDayAspects = [];
 
     function updateSceneForCurrentDate() {
       const date = getDateFromYearAndDay(currentYear, currentDay);
@@ -721,6 +787,7 @@
       }
 
       let aspectCount = 0;
+      currentDayAspects = [];
       if (showAspects) {
         for (let i = 0; i < currentPositions.length; i++) {
           for (let j = i + 1; j < currentPositions.length; j++) {
@@ -730,8 +797,16 @@
             if (diff > 180) diff = 360 - diff;
 
             for (const asp of ASPECTS) {
-              if (Math.abs(diff - asp.angle) <= asp.orb) {
+              const orbDiff = Math.abs(diff - asp.angle);
+              if (orbDiff <= asp.orb) {
                 aspectCount++;
+                currentDayAspects.push({
+                  planetA: a.planet,
+                  planetB: b.planet,
+                  aspect: asp,
+                  exactAngle: diff,
+                  orb: orbDiff
+                });
                 const lineGeo = new THREE.BufferGeometry().setFromPoints([
                   new THREE.Vector3(a.x, a.y, -0.02),
                   new THREE.Vector3(b.x, b.y, -0.02)
@@ -748,7 +823,58 @@
           }
         }
       }
-      aspectBadgeEl.textContent = aspectCount + ' аспекта';
+      currentDayAspects.sort((x, y) => x.orb - y.orb);
+      aspectBadgeEl.textContent = aspectCount === 1 ? '1 аспект' : (aspectCount + ' аспекта');
+    }
+
+    function renderAspectsModal() {
+      const dateEl = document.getElementById('aspects-modal-date');
+      const listEl = document.getElementById('aspects-modal-list');
+      dateEl.textContent = displayDateEl.textContent + ' • ' + displayAyanamsaEl.textContent;
+
+      if (!currentDayAspects.length) {
+        listEl.innerHTML =
+          '<div class="p-4 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-center">' +
+            'Няма активни аспекти за този ден (или слоят „Аспекти“ е изключен).' +
+          '</div>';
+        return;
+      }
+
+      let html = '';
+      currentDayAspects.forEach(item => {
+        const a = item.planetA;
+        const b = item.planetB;
+        const asp = item.aspect;
+        const roleA = PLANET_ROLE[a.id] || a.name;
+        const roleB = PLANET_ROLE[b.id] || b.name;
+        const pairTheme = getPairTheme(a.id, b.id);
+        html +=
+          '<div class="p-3 rounded-xl bg-white/5 border border-white/10">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
+              '<div class="flex items-center gap-1.5 font-semibold text-slate-100">' +
+                '<span style="color:' + a.hex + '">' + a.symbol + ' ' + a.name + '</span>' +
+                '<span class="px-1.5 py-0.5 rounded-md text-[11px]" style="color:' + asp.hex + '; background:' + asp.hex + '22">' +
+                  asp.symbol + ' ' + asp.name +
+                '</span>' +
+                '<span style="color:' + b.hex + '">' + b.symbol + ' ' + b.name + '</span>' +
+              '</div>' +
+              '<span class="text-[10px] font-mono text-slate-400">' +
+                item.exactAngle.toFixed(1) + '\u00B0 (орбис ' + item.orb.toFixed(1) + '\u00B0)' +
+              '</span>' +
+            '</div>' +
+            (pairTheme
+              ? '<div class="text-[11px] text-sky-200/95 mb-1">' + pairTheme + '</div>'
+              : '') +
+            '<div class="text-[11px] text-slate-300 mb-1">' + asp.meaning + '</div>' +
+            '<div class="text-[10px] text-slate-400 mb-1">' +
+              '<strong class="text-slate-300">Теми:</strong> ' + roleA + ' ↔ ' + roleB +
+            '</div>' +
+            '<div class="text-[10px] text-emerald-300/90">' +
+              '<strong>Съвет:</strong> ' + asp.advice +
+            '</div>' +
+          '</div>';
+      });
+      listEl.innerHTML = html;
     }
 
     /*************************************************************************
@@ -768,6 +894,26 @@
     const ayanamsaInfoBtn = document.getElementById('ayanamsa-info-btn');
     const ayanamsaModal = document.getElementById('ayanamsa-modal');
     const closeAyanamsaModal = document.getElementById('close-ayanamsa-modal');
+    const aspectsModal = document.getElementById('aspects-modal');
+    const closeAspectsModal = document.getElementById('close-aspects-modal');
+
+    aspectBadgeEl.addEventListener('click', () => {
+      renderAspectsModal();
+      aspectsModal.classList.remove('hidden');
+      aspectsModal.classList.add('flex');
+    });
+
+    closeAspectsModal.addEventListener('click', () => {
+      aspectsModal.classList.add('hidden');
+      aspectsModal.classList.remove('flex');
+    });
+
+    aspectsModal.addEventListener('click', (e) => {
+      if (e.target === aspectsModal) {
+        aspectsModal.classList.add('hidden');
+        aspectsModal.classList.remove('flex');
+      }
+    });
 
     ayanamsaInfoBtn.addEventListener('click', () => {
       ayanamsaModal.classList.remove('hidden');
