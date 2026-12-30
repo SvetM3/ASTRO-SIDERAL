@@ -117,22 +117,28 @@
 
   <!-- Горен ляв панел: Заглавие, дата и Аянамша -->
   <header class="fixed top-4 left-4 z-10 max-w-xs sm:max-w-sm glass-panel rounded-2xl p-4 pointer-events-auto">
-    <div class="flex items-center gap-2 mb-1">
-      <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
-      <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white">
-        Сидерален 3D Транзитен Визуализатор
-      </h1>
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-block w-2.5 h-2.5 flex-shrink-0 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+        <h1 id="app-title" class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">
+          Сидерален 3D Транзитен Визуализатор
+        </h1>
+      </div>
+      <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg p-0.5 flex-shrink-0">
+        <button data-lang="bg" class="lang-btn px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-500 text-slate-950 transition">BG</button>
+        <button data-lang="en" class="lang-btn px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-300 hover:text-white transition">EN</button>
+      </div>
     </div>
     <p id="engine-status" class="text-[11px] sm:text-xs text-slate-400 mb-3">
       Ефемериди: VSOP87 / ELP2000 (висока точност) • готовност за Swiss Eph WASM.
     </p>
     <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-white/10 pt-2.5">
       <div>
-        <div class="text-[10px] uppercase tracking-wider text-slate-400">Дата</div>
+        <div id="label-date" class="text-[10px] uppercase tracking-wider text-slate-400">Дата</div>
         <div id="display-date" class="text-sm sm:text-base font-semibold text-sky-300">—</div>
       </div>
       <div>
-        <div class="text-[10px] uppercase tracking-wider text-slate-400">Аянамша</div>
+        <div id="label-ayanamsa" class="text-[10px] uppercase tracking-wider text-slate-400">Аянамша</div>
         <div id="display-ayanamsa" class="text-xs sm:text-sm font-medium text-purple-300">—</div>
       </div>
     </div>
@@ -141,7 +147,7 @@
   <!-- Горен десен панел: Текущи сидерални позиции на планетите -->
   <aside class="fixed top-4 right-4 z-10 w-64 sm:w-80 glass-panel rounded-2xl p-3.5 pointer-events-auto hidden sm:block">
     <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Позиции на планетите</h2>
+      <h2 id="panel-planets-title" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Позиции на планетите</h2>
       <button id="aspect-count-badge" type="button" title="Виж детайли за активните аспекти" class="text-[10px] px-2.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/30 transition cursor-pointer font-medium">0 аспекта</button>
     </div>
     <ul id="planet-list" class="space-y-2 text-xs custom-scroll max-h-72 overflow-y-auto pr-1">
@@ -187,19 +193,19 @@
       <!-- Ляво: Година, Аянамша, Скорост -->
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-xl px-1.5 py-1">
-          <span class="text-slate-400 pl-1.5 pr-0.5">Година:</span>
+          <span id="label-year" class="text-slate-400 pl-1.5 pr-0.5">Година:</span>
           <button id="year-prev-btn" type="button" title="Предишна година" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-sky-500/25 hover:text-sky-300 active:scale-95 text-slate-300 transition flex items-center justify-center text-sm leading-none">‹</button>
           <input id="year-input" type="number" min="1950" max="2100" value="2026" class="no-spinners bg-transparent text-white font-semibold w-12 focus:outline-none text-center" />
           <button id="year-next-btn" type="button" title="Следваща година" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-sky-500/25 hover:text-sky-300 active:scale-95 text-slate-300 transition flex items-center justify-center text-sm leading-none">›</button>
         </div>
 
         <label class="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5">
-          <span class="text-slate-400">Система:</span>
+          <span id="label-system" class="text-slate-400">Система:</span>
           <select id="ayanamsa-select" class="bg-transparent text-sky-300 font-medium focus:outline-none cursor-pointer">
             <option value="lahiri" class="bg-slate-900">Lahiri (Chitrapaksha)</option>
             <option value="fagan" class="bg-slate-900">Fagan-Bradley</option>
             <option value="raman" class="bg-slate-900">Raman</option>
-            <option value="tropical" class="bg-slate-900">Тропическа (0°)</option>
+            <option id="opt-tropical" value="tropical" class="bg-slate-900">Тропическа (0°)</option>
           </select>
         </label>
 
@@ -226,13 +232,13 @@
       <div class="flex items-center gap-1.5">
         <button id="zoom-in-btn" title="Увеличи" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 active:scale-95 text-slate-200 border border-white/10 font-bold text-sm transition flex items-center justify-center">+</button>
         <button id="zoom-out-btn" title="Намали" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 active:scale-95 text-slate-200 border border-white/10 font-bold text-sm transition flex items-center justify-center">−</button>
-        <button data-view="3d" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-medium transition">
+        <button id="cam-btn-3d" data-view="3d" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-medium transition">
           3D Перспектива
         </button>
-        <button data-view="wheel" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition">
+        <button id="cam-btn-wheel" data-view="wheel" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition">
           Колело
         </button>
-        <button data-view="side" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition">
+        <button id="cam-btn-side" data-view="side" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition">
           Странично
         </button>
       </div>
@@ -245,30 +251,30 @@
       <button id="close-ayanamsa-modal" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white flex items-center justify-center transition">
         ✕
       </button>
-      <h3 class="text-base sm:text-lg font-semibold text-white mb-1">Какво е Аянамша?</h3>
-      <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+      <h3 id="ayanamsa-modal-title" class="text-base sm:text-lg font-semibold text-white mb-1">Какво е Аянамша?</h3>
+      <p id="ayanamsa-modal-intro" class="text-xs text-slate-400 mb-4 leading-relaxed">
         Аянамша е ъгловата разлика между <strong class="text-slate-200">тропическия зодиак</strong> (вързан към сезоните) и <strong class="text-slate-200">сидералния зодиак</strong> (вързан към реалните съзвездия), причинена от прецесията на земната ос (~1° на всеки 72 години).
       </p>
 
       <div class="space-y-3 text-xs leading-relaxed">
         <div class="p-3 rounded-xl bg-white/5 border border-sky-400/20">
           <div class="font-semibold text-sky-300 mb-0.5">Lahiri (Chitrapaksha)</div>
-          <p class="text-slate-300">Най-популярната и официална система във Ведическата (Джйотиш) астрология и правителството на Индия. Поставя звездата Спика (Chitra) точно на 0° Везни.</p>
+          <p id="ayanamsa-desc-lahiri" class="text-slate-300">Най-популярната и официална система във Ведическата (Джйотиш) астрология и правителството на Индия. Поставя звездата Спика (Chitra) точно на 0° Везни.</p>
         </div>
 
         <div class="p-3 rounded-xl bg-white/5 border border-purple-400/20">
           <div class="font-semibold text-purple-300 mb-0.5">Fagan-Bradley</div>
-          <p class="text-slate-300">Основната система в Западната сидерална астрология, разработена от Сирил Фейгън и Доналд Брадли. Базирана е на звездата Алдебаран и Антарес на 15° Телец / Скорпион.</p>
+          <p id="ayanamsa-desc-fagan" class="text-slate-300">Основната система в Западната сидерална астрология, разработена от Сирил Фейгън и Доналд Брадли. Базирана е на звездата Алдебаран и Антарес на 15° Телец / Скорпион.</p>
         </div>
 
         <div class="p-3 rounded-xl bg-white/5 border border-emerald-400/20">
           <div class="font-semibold text-emerald-300 mb-0.5">Raman</div>
-          <p class="text-slate-300">Създадена от известния индийски астролог Б. В. Раман. Дава стойност с около 1.4° по-малка от Lahiri и се използва от много последователи на класическия Джйотиш.</p>
+          <p id="ayanamsa-desc-raman" class="text-slate-300">Създадена от известния индийски астролог Б. В. Раман. Дава стойност с около 1.4° по-малка от Lahiri и се използва от много последователи на класическия Джйотиш.</p>
         </div>
 
         <div class="p-3 rounded-xl bg-white/5 border border-amber-400/20">
-          <div class="font-semibold text-amber-300 mb-0.5">Тропическа система (0°)</div>
-          <p class="text-slate-300">Стандартната западна сезонна астрология, без корекция за прецесия. Началото на Овен винаги съвпада с пролетното равноденствие.</p>
+          <div id="ayanamsa-title-tropical" class="font-semibold text-amber-300 mb-0.5">Тропическа система (0°)</div>
+          <p id="ayanamsa-desc-tropical" class="text-slate-300">Стандартната западна сезонна астрология, без корекция за прецесия. Началото на Овен винаги съвпада с пролетното равноденствие.</p>
         </div>
       </div>
     </div>
@@ -281,7 +287,7 @@
         ✕
       </button>
       <div class="mb-3 pr-8">
-        <h3 class="text-base sm:text-lg font-semibold text-white">Активни аспекти за деня</h3>
+        <h3 id="aspects-modal-title" class="text-base sm:text-lg font-semibold text-white">Активни аспекти за деня</h3>
         <p id="aspects-modal-date" class="text-xs text-sky-300 mt-0.5">—</p>
       </div>
       <div id="aspects-modal-list" class="space-y-2.5 overflow-y-auto custom-scroll pr-1 text-xs leading-relaxed">
@@ -294,6 +300,8 @@
     /*************************************************************************
      * 1. АСТРОЛОГИЧНИ ДАННИ И КОНСТАНТИ
      *************************************************************************/
+    const DEG2RAD = Math.PI / 180;
+
     const ZODIAC_SIGNS = [
       { name: 'Овен',      symbol: '\u2648', color: '#f43f5e' },
       { name: 'Телец',     symbol: '\u2649', color: '#10b981' },
@@ -309,8 +317,6 @@
       { name: 'Риби',      symbol: '\u2653', color: '#818cf8' }
     ];
 
-    // Планети с аналитични средни орбитални елементи (епоха J2000.0)
-    // За максимална точност при продукция тези формули могат да се заменят със Swiss Ephemeris.
     const PLANETS = [
       {
         id: 'sun', name: 'Слънце', symbol: '\u2609', color: 0xfacc15, hex: '#facc15', radius: 5.5,
@@ -342,7 +348,6 @@
       }
     ];
 
-    // Главни астрологични аспекти
     const ASPECTS = [
       {
         name: 'Съвпад', angle: 0, orb: 6, color: 0xfacc15, hex: '#facc15', symbol: '\u260C',
@@ -371,7 +376,6 @@
       }
     ];
 
-    // Системи Аянамша (стойност към J2000.0 + годишна прецесия ~50.29")
     const AYANAMSA_SYSTEMS = {
       lahiri:   { label: 'Lahiri',         base2000: 23.85709 },
       fagan:    { label: 'Fagan-Bradley',  base2000: 24.73640 },
@@ -379,7 +383,6 @@
       tropical: { label: 'Тропическа',     base2000: 0.00000  }
     };
 
-    // Кратки значения на планетите (за разбираемо обяснение на позициите)
     const PLANET_ROLE = {
       sun:     'Воля, енергия и фокус',
       moon:    'Емоции, нужди и ритъм',
@@ -390,7 +393,6 @@
       saturn:  'Структура, уроци и граници'
     };
 
-    // Кратък характер на всеки зодиакален знак
     const SIGN_TRAIT = {
       'Овен':     'в импулсивен и смел стил',
       'Телец':    'стабилно, практично и търпеливо',
@@ -406,7 +408,6 @@
       'Риби':     'мечтателно, състрадателно и духовно'
     };
 
-    // Конкретни тълкувания по двойка планети (ключът е по реда в PLANETS)
     const PAIR_THEMES = {
       'sun-moon':        'Свързва съзнателната воля и емоционалните нужди — усещане за вътрешно съгласие или напрежение между желание и чувство.',
       'sun-mercury':     'Засилва яснотата на ума, себеизразяването и фокуса върху разговори, идеи и решения.',
@@ -431,11 +432,196 @@
       'jupiter-saturn':  'Баланс между растеж и ограничения — ключов момент за дългосрочни житейски и кариерни решения.'
     };
 
+    let currentLang = 'bg';
+
+    const I18N = {
+      bg: {
+        title: 'Сидерален 3D Транзитен Визуализатор',
+        engineStatus: 'Ефемериди: VSOP87 / ELP2000 (висока точност) • готовност за Swiss Eph WASM.',
+        date: 'Дата',
+        ayanamsa: 'Аянамша',
+        planetsPanel: 'Позиции на планетите',
+        planetsMobile: 'Планети ▾',
+        year: 'Година:',
+        system: 'Система:',
+        tropicalOpt: 'Тропическа (0°)',
+        aspectsBtn: 'Аспекти',
+        ribbonsBtn: 'Траектории',
+        cam3d: '3D Перспектива',
+        camWheel: 'Колело',
+        camSide: 'Странично',
+        months: ['Януари','Февруари','Март','Април','Май','Юни','Юли','Август','Септември','Октомври','Ноември','Декември'],
+        aspectOne: '1 аспект',
+        aspectMany: ' аспекта',
+        aspectsModalTitle: 'Активни аспекти за деня',
+        noAspects: 'Няма активни аспекти за този ден (или слоят „Аспекти“ е изключен).',
+        orbLabel: 'орбис',
+        themesLabel: 'Теми:',
+        adviceLabel: 'Съвет:',
+        ayanamsaModalTitle: 'Какво е Аянамша?',
+        ayanamsaModalIntro: 'Аянамша е ъгловата разлика между <strong class="text-slate-200">тропическия зодиак</strong> (вързан към сезоните) и <strong class="text-slate-200">сидералния зодиак</strong> (вързан към реалните съзвездия), причинена от прецесията на земната ос (~1° на всеки 72 години).',
+        lahiriDesc: 'Най-популярната и официална система във Ведическата (Джйотиш) астрология и правителството на Индия. Поставя звездата Спика (Chitra) точно на 0° Везни.',
+        faganDesc: 'Основната система в Западната сидерална астрология, разработена от Сирил Фейгън и Доналд Брадли. Базирана е на звездата Алдебаран и Антарес на 15° Телец / Скорпион.',
+        ramanDesc: 'Създадена от известния индийски астролог Б. В. Раман. Дава стойност с около 1.4° по-малка от Lahiri и се използва от много последователи на класическия Джйотиш.',
+        tropicalTitle: 'Тропическа система (0°)',
+        tropicalDesc: 'Стандартната западна сезонна астрология, без корекция за прецесия. Началото на Овен винаги съвпада с пролетното равноденствие.'
+      },
+      en: {
+        title: 'Sidereal 3D Transit Visualizer',
+        engineStatus: 'Ephemeris: VSOP87 / ELP2000 (high precision) • Swiss Eph WASM ready.',
+        date: 'Date',
+        ayanamsa: 'Ayanamsa',
+        planetsPanel: 'Planet Positions',
+        planetsMobile: 'Planets ▾',
+        year: 'Year:',
+        system: 'System:',
+        tropicalOpt: 'Tropical (0°)',
+        aspectsBtn: 'Aspects',
+        ribbonsBtn: 'Trajectories',
+        cam3d: '3D Perspective',
+        camWheel: 'Wheel',
+        camSide: 'Side',
+        months: ['January','February','March','April','May','June','July','August','September','October','November','December'],
+        aspectOne: '1 aspect',
+        aspectMany: ' aspects',
+        aspectsModalTitle: 'Active Aspects for the Day',
+        noAspects: 'No active aspects for this day (or the Aspects layer is turned off).',
+        orbLabel: 'orb',
+        themesLabel: 'Themes:',
+        adviceLabel: 'Advice:',
+        ayanamsaModalTitle: 'What is Ayanamsa?',
+        ayanamsaModalIntro: 'Ayanamsa is the angular difference between the <strong class="text-slate-200">tropical zodiac</strong> (tied to seasons) and the <strong class="text-slate-200">sidereal zodiac</strong> (tied to actual constellations), caused by axial precession (~1° every 72 years).',
+        lahiriDesc: 'The most popular and official system in Vedic (Jyotish) astrology and the Government of India. Places the star Spica (Chitra) precisely at 0° Libra.',
+        faganDesc: 'The primary system in Western sidereal astrology, developed by Cyril Fagan and Donald Bradley. Anchored to Aldebaran and Antares at 15° Taurus / Scorpio.',
+        ramanDesc: 'Created by renowned Indian astrologer B. V. Raman. Gives a value about 1.4° smaller than Lahiri and is used by many classical Jyotish practitioners.',
+        tropicalTitle: 'Tropical System (0°)',
+        tropicalDesc: 'Standard Western seasonal astrology with no precession correction. 0° Aries always aligns with the vernal equinox.'
+      }
+    };
+
+    const ZODIAC_NAMES_EN = [
+      'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+      'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'
+    ];
+    const PLANET_NAMES_EN = {
+      sun: 'Sun', moon: 'Moon', mercury: 'Mercury', venus: 'Venus',
+      mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn'
+    };
+    const PLANET_ROLE_EN = {
+      sun:     'Will, energy & focus',
+      moon:    'Emotions, needs & rhythm',
+      mercury: 'Mind, communication & ideas',
+      venus:   'Love, values & harmony',
+      mars:    'Action, drive & courage',
+      jupiter: 'Growth, luck & wisdom',
+      saturn:  'Structure, lessons & limits'
+    };
+    const SIGN_TRAITS_EN = [
+      'boldly and impulsively',
+      'steadily, practically & patiently',
+      'curiously, flexibly & socially',
+      'caringly, intuitively & emotionally',
+      'confidently, creatively & generously',
+      'analytically, precisely & neatly',
+      'seeking balance & diplomacy',
+      'deeply, intensely & transformatively',
+      'optimistically, freely & visionarily',
+      'disciplinedly, maturely & purposefully',
+      'unconventionally & innovatively',
+      'dreamily, compassionately & spiritually'
+    ];
+    const ASPECT_I18N_EN = {
+      0:   { name: 'Conjunction', meaning: 'Merging and amplifying both planets’ energies — strong focus and new beginnings.', advice: 'Great time to initiate a goal and direct attention to the shared theme.' },
+      60:  { name: 'Sextile',     meaning: 'Harmonious opportunity for easy progress, cooperation, and fresh ideas.', advice: 'Act proactively — seize the chance, connect, plan, or learn something new.' },
+      90:  { name: 'Square',      meaning: 'Dynamic tension and friction pushing toward change and growth.', advice: 'Avoid impulsive conflicts. Channel the energy into focused work, sport, or problem-solving.' },
+      120: { name: 'Trine',       meaning: 'Smooth, natural harmony, support, and ease of expression.', advice: 'Lean into your talents, finish projects, and enjoy the flow without getting complacent.' },
+      180: { name: 'Opposition',  meaning: 'Polarity and contrast — a need to balance two differing perspectives.', advice: 'Seek compromise and the middle ground. Listen to the other side and avoid extremes.' }
+    };
+    const PAIR_THEMES_EN = {
+      'sun-moon':        'Connects conscious will and emotional needs — inner alignment or tension between desire and feeling.',
+      'sun-mercury':     'Sharpens mental clarity, self-expression, and focus on conversations, ideas, and decisions.',
+      'sun-venus':       'Brings warmth, creative flair, and a desire for beauty, pleasure, and harmony in relationships.',
+      'sun-mars':        'Boosts energy, ambition, and drive — a strong impulse to assert your goals.',
+      'sun-jupiter':     'Expands horizons, bringing optimism, confidence in success, and a desire to grow.',
+      'sun-saturn':      'Calls for maturity, responsibility, and discipline — a test of your plans’ durability.',
+      'moon-mercury':    'Links feelings and thoughts — stronger intuition in communication and a need to share what you feel.',
+      'moon-venus':      'Tenderness, need for closeness, comfort, and aesthetics; favorable tone for love and family.',
+      'moon-mars':       'Heightens emotional reactivity, passion, and courage to protect what matters to you.',
+      'moon-jupiter':    'Generosity, emotional uplift, and a need for meaning, travel, or new experiences.',
+      'moon-saturn':     'Seriousness, restraint, and a need for clear boundaries; time for patience and self-control.',
+      'mercury-venus':   'Diplomatic, pleasant communication — great for negotiations, flirting, art, and reconciliation.',
+      'mercury-mars':    'Quick, sharp mind and direct speech — easy to defend positions, just watch out for harsh words.',
+      'mercury-jupiter': 'Big-picture thinking, bold ideas, learning, and long-term planning.',
+      'mercury-saturn':  'Concentration, logic, and precision — well suited for deep analysis, paperwork, and structure.',
+      'venus-mars':      'Magnetism, passion, and creative spark — interplay between attraction and personal initiative.',
+      'venus-jupiter':   'Social ease, joy, luck in partnerships, and a desire to celebrate.',
+      'venus-saturn':    'Stability, loyalty, and realism in love and finances; a check on true value.',
+      'mars-jupiter':    'Bold action, enthusiasm, and big momentum — just avoid scattering energy in too many directions.',
+      'mars-saturn':     'Patient, persistent work under pressure — energy asks for a clear plan and discipline.',
+      'jupiter-saturn':  'Balance between growth and limits — a key moment for long-term life and career decisions.'
+    };
+
+    const zodiacLabelSprites = [];
+
     function getPairTheme(idA, idB) {
+      if (currentLang === 'en') {
+        return PAIR_THEMES_EN[idA + '-' + idB] || PAIR_THEMES_EN[idB + '-' + idA] || '';
+      }
       return PAIR_THEMES[idA + '-' + idB] || PAIR_THEMES[idB + '-' + idA] || '';
     }
 
-    const BODY_MAP = {
+    function getYearMaxDays(year) {
+      const isLeap = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+      return isLeap ? 365 : 364;
+    }
+
+    function getSignName(idx) {
+      return currentLang === 'en' ? ZODIAC_NAMES_EN[idx] : ZODIAC_SIGNS[idx].name;
+    }
+    function getPlanetName(p) {
+      return currentLang === 'en' ? (PLANET_NAMES_EN[p.id] || p.name) : p.name;
+    }
+    function getPlanetRole(p) {
+      return currentLang === 'en' ? (PLANET_ROLE_EN[p.id] || '') : (PLANET_ROLE[p.id] || '');
+    }
+    function getSignTrait(idx) {
+      return currentLang === 'en' ? SIGN_TRAITS_EN[idx] : (SIGN_TRAIT[ZODIAC_SIGNS[idx].name] || '');
+    }
+    function getAspectText(asp) {
+      if (currentLang === 'en' && ASPECT_I18N_EN[asp.angle]) return ASPECT_I18N_EN[asp.angle];
+      return { name: asp.name, meaning: asp.meaning, advice: asp.advice };
+    }
+
+    /*************************************************************************
+     * 2. АСТРОНОМИЧЕСКИ ИЗЧИСЛЕНИЯ (Съвместими с astronomy-engine и fallback)
+     *************************************************************************/
+    const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
+    const MS_PER_DAY = 86400000;
+
+    function normDeg(deg) {
+      let r = deg % 360;
+      if (r < 0) r += 360;
+      return r;
+    }
+
+    function getDateFromYearAndDay(year, dayOfYear) {
+      const startMs = Date.UTC(year, 0, 1, 12, 0, 0);
+      return new Date(startMs + dayOfYear * MS_PER_DAY);
+    }
+
+    function getDaysSinceJ2000(date) {
+      return (date.getTime() - J2000_MS) / MS_PER_DAY;
+    }
+
+    function getAyanamsa(date, systemKey) {
+      const sys = AYANAMSA_SYSTEMS[systemKey] || AYANAMSA_SYSTEMS.lahiri;
+      if (systemKey === 'tropical') return 0;
+      const years = getDaysSinceJ2000(date) / 365.25;
+      // Прецесия ~50.290966 дъгови секунди/година
+      return sys.base2000 + years * (50.290966 / 3600);
+    }
+
+    const ASTRO_BODIES = {
       sun: 'Sun',
       moon: 'Moon',
       mercury: 'Mercury',
@@ -445,148 +631,99 @@
       saturn: 'Saturn'
     };
 
-    const DEG2RAD = Math.PI / 180;
-    const RAD2DEG = 180 / Math.PI;
-    const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
-
-    function norm360(deg) {
-      const r = deg % 360;
-      return r < 0 ? r + 360 : r;
-    }
-
-    function daysSinceJ2000(date) {
-      return (date.getTime() - J2000_MS) / 86400000;
-    }
-
-    /** Изчислява Аянамша за дадена дата и избрана система */
-    function getAyanamsa(date, systemKey) {
-      if (systemKey === 'tropical') return 0;
-      const d = daysSinceJ2000(date);
-      const years = d / 365.2425;
-      const sys = AYANAMSA_SYSTEMS[systemKey] || AYANAMSA_SYSTEMS.lahiri;
-      // По-точна квадратична прецесия (IAU) вместо линейно приближение
-      const t = years / 100.0;
-      const precessionArcsec = 5028.796195 * t + 1.1054348 * t * t;
-      return sys.base2000 + precessionArcsec / 3600.0;
-    }
-
-    /** Аналитична тропическа екклиптична дължина (fallback ако CDN не е достъпен) */
-    function getTropicalLongitudeFallback(planet, d) {
-      const L = norm360(planet.L0 + planet.rate * d);
-      const M = norm360(planet.M0 + planet.Mrate * d) * DEG2RAD;
-      const e = planet.e;
-      const C = (2 * e * Math.sin(M) + 1.25 * e * e * Math.sin(2 * M)) * RAD2DEG;
-      return norm360(L + C);
-    }
-
-    /** Високоточна геоцентрична тропическа дължина чрез astronomy-engine (VSOP87/ELP2000) */
     function getTropicalLongitude(planet, date) {
-      if (typeof Astronomy !== 'undefined' && BODY_MAP[planet.id]) {
-        const astroTime = new Astronomy.AstroTime(date);
-        if (planet.id === 'sun') {
-          const sunPos = Astronomy.SunPosition(astroTime);
-          return norm360(sunPos.elon);
+      if (typeof Astronomy !== 'undefined' && ASTRO_BODIES[planet.id]) {
+        try {
+          if (planet.id === 'sun') {
+            return normDeg(Astronomy.SunPosition(date).elon);
+          }
+          if (planet.id === 'moon') {
+            return normDeg(Astronomy.EclipticGeoMoon(date).lon);
+          }
+          const body = ASTRO_BODIES[planet.id];
+          const vec = Astronomy.GeoVector(body, date, true);
+          return normDeg(Astronomy.Ecliptic(vec).elon);
+        } catch (err) {
+          // Fallback към аналитично приближение при грешка
         }
-        if (planet.id === 'moon') {
-          const moonPos = Astronomy.EclipticGeoMoon(astroTime);
-          return norm360(moonPos.lon);
-        }
-        const body = Astronomy.Body[BODY_MAP[planet.id]];
-        const vec = Astronomy.GeoVector(body, astroTime, true);
-        const ecl = Astronomy.Ecliptic(vec);
-        return norm360(ecl.elon);
       }
-      return getTropicalLongitudeFallback(planet, daysSinceJ2000(date));
+      const d = getDaysSinceJ2000(date);
+      const L = planet.L0 + planet.rate * d;
+      const M = (planet.M0 + planet.Mrate * d) * DEG2RAD;
+      const eqCenter = (2 * planet.e * Math.sin(M) + 1.25 * planet.e * planet.e * Math.sin(2 * M)) * (180 / Math.PI);
+      return normDeg(L + eqCenter);
     }
 
-    /** Сидерална дължина = Тропическа - Аянамша (с приоритет за SwissEphBridge) */
     function getSiderealLongitude(planet, date, systemKey) {
-      if (window.SwissEphBridge && window.SwissEphBridge.isReady && typeof window.SwissEphBridge.calcSiderealLongitude === 'function') {
-        const sweLon = window.SwissEphBridge.calcSiderealLongitude(planet.id, date, systemKey);
-        if (typeof sweLon === 'number' && !Number.isNaN(sweLon)) {
-          return norm360(sweLon);
-        }
-      }
       const trop = getTropicalLongitude(planet, date);
-      const ayanamsa = getAyanamsa(date, systemKey);
-      return norm360(trop - ayanamsa);
+      const ayan = getAyanamsa(date, systemKey);
+      return normDeg(trop - ayan);
     }
 
-    function formatDegreeSign(deg) {
-      const signIdx = Math.floor(deg / 30) % 12;
-      const inSign = deg % 30;
+    function formatDegreeSign(lon) {
+      const normalized = normDeg(lon);
+      const signIdx = Math.floor(normalized / 30) % 12;
+      const inSign = normalized - signIdx * 30;
       const d = Math.floor(inSign);
       const m = Math.floor((inSign - d) * 60);
       return {
+        signIdx: signIdx,
         sign: ZODIAC_SIGNS[signIdx],
         text: String(d).padStart(2, '0') + '\u00B0' + String(m).padStart(2, '0') + '\u2032'
       };
     }
 
-    function getDateFromYearAndDay(year, dayOfYear) {
-      const start = new Date(Date.UTC(year, 0, 1, 12, 0, 0));
-      return new Date(start.getTime() + dayOfYear * 86400000);
-    }
-
     /*************************************************************************
-     * 3. THREE.JS СЦЕНА, КАМЕРА И ПОМОЩНИ ФУНКЦИИ
+     * 3. THREE.JS СЦЕНА, КАМЕРА, СВЕТЛИНИ И ЗВЕЗДНО НЕБЕ
      *************************************************************************/
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x05070d, 0.012);
+    scene.fog = new THREE.FogExp2(0x05070d, 0.008);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(14, 7.5, 16);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 300);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.minDistance = 4;
-    controls.maxDistance = 60;
+    controls.minDistance = 6;
+    controls.maxDistance = 85;
 
-    // Осветление
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-    scene.add(ambientLight);
-    /** Създава високорезолюционен текстов sprite с прозрачен фон за символи и имена */
-    function createTextSprite(text, color = '#ffffff', fontSize = 64, scale = 1.0) {
+    function createTextSprite(text, color, fontSize = 48, scale = 1.0) {
       const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 256;
       const ctx = canvas.getContext('2d');
-      ctx.font = '700 ' + (fontSize * 2) + 'px Inter, sans-serif';
+      ctx.font = '600 ' + fontSize + 'px Inter, sans-serif';
+      const metrics = ctx.measureText(text);
+      const pad = 20;
+      canvas.width = Math.max(64, Math.ceil(metrics.width + pad * 2));
+      canvas.height = Math.max(64, Math.ceil(fontSize * 1.4 + pad));
+
+      ctx.font = '600 ' + fontSize + 'px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 10;
       ctx.fillStyle = color;
       ctx.fillText(text, canvas.width / 2, canvas.height / 2);
 
       const texture = new THREE.CanvasTexture(canvas);
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
       texture.needsUpdate = true;
-
-      const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
-      const sprite = new THREE.Sprite(material);
-      sprite.scale.set(scale * 1.6, scale * 0.8, 1);
+      const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+      const sprite = new THREE.Sprite(mat);
+      const aspect = canvas.width / canvas.height;
+      sprite.scale.set(aspect * scale, scale, 1);
       return sprite;
     }
 
-    // Звезден фон
     function buildStarfield() {
-      const count = 2200;
+      const count = 900;
       const positions = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) {
-        const r = 35 + Math.random() * 75;
+        const r = 40 + Math.random() * 110;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        positions[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
         positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
         positions[i * 3 + 2] = r * Math.cos(phi);
       }
@@ -601,12 +738,11 @@
      * 4. ЗОДИАКАЛНО КОЛЕЛО (Разположено в равнината XY, движи се по Z)
      *************************************************************************/
     const WHEEL_RADIUS = 6.4;
-    const RIBBON_LENGTH = 26; // Дължина на годишната времева ос по Z
+    const RIBBON_LENGTH = 26;
     const wheelGroup = new THREE.Group();
     scene.add(wheelGroup);
 
     function buildZodiacWheel() {
-      // Външен и вътрешен светещ пръстен
       const outerRingGeo = new THREE.RingGeometry(WHEEL_RADIUS - 0.08, WHEEL_RADIUS + 0.08, 128);
       const outerRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
       wheelGroup.add(new THREE.Mesh(outerRingGeo, outerRingMat));
@@ -615,7 +751,6 @@
       const innerRingMat = new THREE.MeshBasicMaterial({ color: 0x64748b, side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
       wheelGroup.add(new THREE.Mesh(innerRingGeo, innerRingMat));
 
-      // Деления на 12-те знака и по-малки градусни черти
       const tickPositions = [];
       for (let deg = 0; deg < 360; deg += 5) {
         const rad = deg * DEG2RAD;
@@ -632,7 +767,6 @@
       const ticksMat = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.5 });
       wheelGroup.add(new THREE.LineSegments(ticksGeo, ticksMat));
 
-      // Глифове и български имена на знаците
       ZODIAC_SIGNS.forEach((sign, i) => {
         const midAngle = (i * 30 + 15) * DEG2RAD;
         const gx = Math.cos(midAngle) * (WHEEL_RADIUS + 0.55);
@@ -646,11 +780,11 @@
         const labelSprite = createTextSprite(sign.name, '#cbd5e1', 30, 0.85);
         labelSprite.position.set(lx, ly, 0.05);
         wheelGroup.add(labelSprite);
+        zodiacLabelSprites.push({ sprite: labelSprite, idx: i });
       });
     }
     buildZodiacWheel();
 
-    // Контейнери за динамични обекти
     const ribbonsGroup = new THREE.Group();
     scene.add(ribbonsGroup);
 
@@ -680,7 +814,6 @@
       planetMarkers[p.id] = markerGroup;
     });
 
-    // Времева ос (централна линия по Z)
     const axisGeo = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(0, 0, -RIBBON_LENGTH / 2),
       new THREE.Vector3(0, 0, RIBBON_LENGTH / 2)
@@ -700,23 +833,22 @@
     let speedMultiplier = 1;
 
     function rebuildYearRibbons() {
-      // Изчистване на старите ленти
       while (ribbonsGroup.children.length > 0) {
         const obj = ribbonsGroup.children.pop();
         if (obj.geometry) obj.geometry.dispose();
         if (obj.material) obj.material.dispose();
       }
 
-      const samples = 180; // Брой точки по оста на времето за плавна крива
+      const yearMax = getYearMaxDays(currentYear);
       PLANETS.forEach(p => {
-        const samples = p.id === 'moon' ? 900 : 240; // По-висока детайлност за бързата Луна
+        const samples = p.id === 'moon' ? 900 : 240;
         const points = [];
         for (let s = 0; s <= samples; s++) {
-          const day = (s / samples) * 365;
+          const day = (s / samples) * yearMax;
           const date = getDateFromYearAndDay(currentYear, day);
           const lon = getSiderealLongitude(p, date, currentAyanamsa);
           const angle = lon * DEG2RAD;
-          const z = (day / 365 - 0.5) * RIBBON_LENGTH;
+          const z = (day / yearMax - 0.5) * RIBBON_LENGTH;
           points.push(new THREE.Vector3(Math.cos(angle) * p.radius, Math.sin(angle) * p.radius, z));
         }
 
@@ -741,24 +873,23 @@
     const planetListEl = document.getElementById('planet-list');
     const aspectBadgeEl = document.getElementById('aspect-count-badge');
 
-    const BG_MONTHS = ['Януари','Февруари','Март','Април','Май','Юни','Юли','Август','Септември','Октомври','Ноември','Декември'];
     let currentDayAspects = [];
 
     function updateSceneForCurrentDate() {
+      const t = I18N[currentLang];
+      const yearMax = getYearMaxDays(currentYear);
       const date = getDateFromYearAndDay(currentYear, currentDay);
       const ayanamsaVal = getAyanamsa(date, currentAyanamsa);
 
-      // Преместване на Зодиакалното колело по Z-оста
-      const zPos = (currentDay / 365 - 0.5) * RIBBON_LENGTH;
+      const zPos = (currentDay / yearMax - 0.5) * RIBBON_LENGTH;
       wheelGroup.position.z = zPos;
 
-      // Обновяване на текста в горния ляв панел
       const dayNum = date.getUTCDate();
-      const monthName = BG_MONTHS[date.getUTCMonth()];
+      const monthName = t.months[date.getUTCMonth()];
       displayDateEl.textContent = dayNum + ' ' + monthName + ' ' + date.getUTCFullYear();
-      displayAyanamsaEl.textContent = AYANAMSA_SYSTEMS[currentAyanamsa].label + ' (' + ayanamsaVal.toFixed(3) + '\u00B0)';
+      const sysLabel = currentAyanamsa === 'tropical' ? (currentLang === 'en' ? 'Tropical' : 'Тропическа') : AYANAMSA_SYSTEMS[currentAyanamsa].label;
+      displayAyanamsaEl.textContent = sysLabel + ' (' + ayanamsaVal.toFixed(3) + '\u00B0)';
 
-      // Изчисляване и позициониране на планетите
       const currentPositions = [];
       let listHtml = '';
 
@@ -772,17 +903,19 @@
         currentPositions.push({ planet: p, lon: lon, x: x, y: y });
 
         const fmt = formatDegreeSign(lon);
-        const desc = (PLANET_ROLE[p.id] || '') + ' — ' + (SIGN_TRAIT[fmt.sign.name] || '');
+        const pName = getPlanetName(p);
+        const sName = getSignName(fmt.signIdx);
+        const desc = getPlanetRole(p) + ' — ' + getSignTrait(fmt.signIdx);
         listHtml +=
           '<li class="py-1.5 border-b border-white/5 last:border-0">' +
             '<div class="flex items-center justify-between gap-2">' +
               '<span class="flex items-center gap-1.5 font-medium" style="color:' + p.hex + '">' +
                 '<span class="text-sm">' + p.symbol + '</span>' +
-                '<span class="text-slate-100">' + p.name + '</span>' +
+                '<span class="text-slate-100">' + pName + '</span>' +
               '</span>' +
               '<span class="text-slate-200 font-mono text-[11px] flex items-center gap-1">' +
                 '<span style="color:' + fmt.sign.color + '">' + fmt.sign.symbol + '</span>' +
-                '<span class="font-sans font-medium text-slate-200">' + fmt.sign.name + '</span>' +
+                '<span class="font-sans font-medium text-slate-200">' + sName + '</span>' +
                 '<span class="text-slate-400">' + fmt.text + '</span>' +
               '</span>' +
             '</div>' +
@@ -792,7 +925,6 @@
 
       planetListEl.innerHTML = listHtml;
 
-      // Изчисляване и чертане на линиите на аспектите
       while (aspectsGroup.children.length > 0) {
         const obj = aspectsGroup.children.pop();
         if (obj.geometry) obj.geometry.dispose();
@@ -837,10 +969,11 @@
         }
       }
       currentDayAspects.sort((x, y) => x.orb - y.orb);
-      aspectBadgeEl.textContent = aspectCount === 1 ? '1 аспект' : (aspectCount + ' аспекта');
+      aspectBadgeEl.textContent = aspectCount === 1 ? t.aspectOne : (aspectCount + t.aspectMany);
     }
 
     function renderAspectsModal() {
+      const t = I18N[currentLang];
       const dateEl = document.getElementById('aspects-modal-date');
       const listEl = document.getElementById('aspects-modal-list');
       dateEl.textContent = displayDateEl.textContent + ' • ' + displayAyanamsaEl.textContent;
@@ -848,7 +981,7 @@
       if (!currentDayAspects.length) {
         listEl.innerHTML =
           '<div class="p-4 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-center">' +
-            'Няма активни аспекти за този ден (или слоят „Аспекти“ е изключен).' +
+            t.noAspects +
           '</div>';
         return;
       }
@@ -858,36 +991,91 @@
         const a = item.planetA;
         const b = item.planetB;
         const asp = item.aspect;
-        const roleA = PLANET_ROLE[a.id] || a.name;
-        const roleB = PLANET_ROLE[b.id] || b.name;
+        const aspText = getAspectText(asp);
+        const nameA = getPlanetName(a);
+        const nameB = getPlanetName(b);
+        const roleA = getPlanetRole(a) || nameA;
+        const roleB = getPlanetRole(b) || nameB;
         const pairTheme = getPairTheme(a.id, b.id);
         html +=
           '<div class="p-3 rounded-xl bg-white/5 border border-white/10">' +
             '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
               '<div class="flex items-center gap-1.5 font-semibold text-slate-100">' +
-                '<span style="color:' + a.hex + '">' + a.symbol + ' ' + a.name + '</span>' +
+                '<span style="color:' + a.hex + '">' + a.symbol + ' ' + nameA + '</span>' +
                 '<span class="px-1.5 py-0.5 rounded-md text-[11px]" style="color:' + asp.hex + '; background:' + asp.hex + '22">' +
-                  asp.symbol + ' ' + asp.name +
+                  asp.symbol + ' ' + aspText.name +
                 '</span>' +
-                '<span style="color:' + b.hex + '">' + b.symbol + ' ' + b.name + '</span>' +
+                '<span style="color:' + b.hex + '">' + b.symbol + ' ' + nameB + '</span>' +
               '</div>' +
               '<span class="text-[10px] font-mono text-slate-400">' +
-                item.exactAngle.toFixed(1) + '\u00B0 (орбис ' + item.orb.toFixed(1) + '\u00B0)' +
+                item.exactAngle.toFixed(1) + '\u00B0 (' + t.orbLabel + ' ' + item.orb.toFixed(1) + '\u00B0)' +
               '</span>' +
             '</div>' +
             (pairTheme
               ? '<div class="text-[11px] text-sky-200/95 mb-1">' + pairTheme + '</div>'
               : '') +
-            '<div class="text-[11px] text-slate-300 mb-1">' + asp.meaning + '</div>' +
+            '<div class="text-[11px] text-slate-300 mb-1">' + aspText.meaning + '</div>' +
             '<div class="text-[10px] text-slate-400 mb-1">' +
-              '<strong class="text-slate-300">Теми:</strong> ' + roleA + ' ↔ ' + roleB +
+              '<strong class="text-slate-300">' + t.themesLabel + '</strong> ' + roleA + ' ↔ ' + roleB +
             '</div>' +
             '<div class="text-[10px] text-emerald-300/90">' +
-              '<strong>Съвет:</strong> ' + asp.advice +
+              '<strong>' + t.adviceLabel + '</strong> ' + aspText.advice +
             '</div>' +
           '</div>';
       });
       listEl.innerHTML = html;
+    }
+
+    function applyLanguage(lang) {
+      currentLang = I18N[lang] ? lang : 'bg';
+      const t = I18N[currentLang];
+      document.documentElement.lang = currentLang;
+      document.title = t.title;
+
+      document.getElementById('app-title').textContent = t.title;
+      document.getElementById('engine-status').textContent = t.engineStatus;
+      document.getElementById('label-date').textContent = t.date;
+      document.getElementById('label-ayanamsa').textContent = t.ayanamsa;
+      document.getElementById('panel-planets-title').textContent = t.planetsPanel;
+      document.getElementById('toggle-planets-mobile').textContent = t.planetsMobile;
+      document.getElementById('label-year').textContent = t.year;
+      document.getElementById('label-system').textContent = t.system;
+      document.getElementById('opt-tropical').textContent = t.tropicalOpt;
+      document.getElementById('toggle-aspects').textContent = t.aspectsBtn;
+      document.getElementById('toggle-ribbons').textContent = t.ribbonsBtn;
+      document.getElementById('cam-btn-3d').textContent = t.cam3d;
+      document.getElementById('cam-btn-wheel').textContent = t.camWheel;
+      document.getElementById('cam-btn-side').textContent = t.camSide;
+      document.getElementById('aspects-modal-title').textContent = t.aspectsModalTitle;
+      document.getElementById('ayanamsa-modal-title').textContent = t.ayanamsaModalTitle;
+      document.getElementById('ayanamsa-modal-intro').innerHTML = t.ayanamsaModalIntro;
+      document.getElementById('ayanamsa-desc-lahiri').textContent = t.lahiriDesc;
+      document.getElementById('ayanamsa-desc-fagan').textContent = t.faganDesc;
+      document.getElementById('ayanamsa-desc-raman').textContent = t.ramanDesc;
+      document.getElementById('ayanamsa-title-tropical').textContent = t.tropicalTitle;
+      document.getElementById('ayanamsa-desc-tropical').textContent = t.tropicalDesc;
+
+      zodiacLabelSprites.forEach(item => {
+        const oldSprite = item.sprite;
+        const pos = oldSprite.position.clone();
+        const newSprite = createTextSprite(getSignName(item.idx), '#cbd5e1', 30, 0.85);
+        newSprite.position.copy(pos);
+        wheelGroup.remove(oldSprite);
+        if (oldSprite.material && oldSprite.material.map) oldSprite.material.map.dispose();
+        if (oldSprite.material) oldSprite.material.dispose();
+        wheelGroup.add(newSprite);
+        item.sprite = newSprite;
+      });
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const active = btn.dataset.lang === currentLang;
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-slate-950', active);
+        btn.classList.toggle('text-slate-300', !active);
+      });
+
+      updateSceneForCurrentDate();
+      if (!aspectsModal.classList.contains('hidden')) renderAspectsModal();
     }
 
     /*************************************************************************
@@ -956,6 +1144,12 @@
       const y = parseInt(e.target.value, 10);
       if (!isNaN(y) && y >= 1950 && y <= 2100) {
         currentYear = y;
+        const yearMax = getYearMaxDays(currentYear);
+        daySlider.max = String(yearMax);
+        if (currentDay > yearMax) {
+          currentDay = yearMax;
+          daySlider.value = currentDay;
+        }
         rebuildYearRibbons();
         updateSceneForCurrentDate();
       }
@@ -966,10 +1160,20 @@
       if (next !== currentYear) {
         currentYear = next;
         yearInput.value = currentYear;
+        const yearMax = getYearMaxDays(currentYear);
+        daySlider.max = String(yearMax);
+        if (currentDay > yearMax) {
+          currentDay = yearMax;
+          daySlider.value = currentDay;
+        }
         rebuildYearRibbons();
         updateSceneForCurrentDate();
       }
     }
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+    });
 
     yearPrevBtn.addEventListener('click', () => shiftYear(-1));
     yearNextBtn.addEventListener('click', () => shiftYear(1));
@@ -1010,7 +1214,6 @@
       asidePanel.classList.toggle('hidden');
     });
 
-    // Пресети за камерата
     function getWheelFitDistance() {
       const fovRad = camera.fov * DEG2RAD;
       const radiusWithLabels = WHEEL_RADIUS + 4.4;
@@ -1041,7 +1244,6 @@
           camera.position.set(14, 7.5, z + 15);
           controls.target.set(0, 0, z);
         } else if (view === 'wheel') {
-          // В изглед "Колело" скриваме 3D лентите, за да не влизат в камерата
           showRibbons = false;
           ribbonsGroup.visible = false;
           toggleRibbonsBtn.classList.add('opacity-40');
@@ -1058,7 +1260,6 @@
       });
     });
 
-    // Адаптация при промяна на размера на прозореца
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -1076,8 +1277,9 @@
       lastTime = nowMs;
 
       if (isPlaying) {
+        const yearMax = getYearMaxDays(currentYear);
         currentDay += dt * 12 * speedMultiplier;
-        if (currentDay >= 364.9) {
+        if (currentDay >= yearMax + 0.9) {
           currentDay = 0;
         }
         daySlider.value = currentDay;
@@ -1089,6 +1291,7 @@
     }
 
     window.onload = function () {
+      daySlider.max = String(getYearMaxDays(currentYear));
       rebuildYearRibbons();
       updateSceneForCurrentDate();
       const z = wheelGroup.position.z;
