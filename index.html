@@ -211,6 +211,8 @@
 
       <!-- Дясно: Камера -->
       <div class="flex items-center gap-1.5">
+        <button id="zoom-in-btn" title="Увеличи" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 active:scale-95 text-slate-200 border border-white/10 font-bold text-sm transition flex items-center justify-center">+</button>
+        <button id="zoom-out-btn" title="Намали" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 active:scale-95 text-slate-200 border border-white/10 font-bold text-sm transition flex items-center justify-center">−</button>
         <button data-view="3d" class="cam-btn px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-medium transition">
           3D Перспектива
         </button>
@@ -835,6 +837,25 @@
     });
 
     // Пресети за камерата
+    function getWheelFitDistance() {
+      const fovRad = camera.fov * DEG2RAD;
+      const radiusWithLabels = WHEEL_RADIUS + 2.8;
+      const distV = radiusWithLabels / Math.tan(fovRad / 2);
+      const distH = distV / Math.max(camera.aspect, 0.5);
+      return Math.max(distV, distH, 22);
+    }
+
+    function zoomCamera(factor) {
+      const dir = new THREE.Vector3().subVectors(camera.position, controls.target);
+      const nextLen = Math.min(controls.maxDistance, Math.max(controls.minDistance, dir.length() * factor));
+      dir.setLength(nextLen);
+      camera.position.copy(controls.target).add(dir);
+      controls.update();
+    }
+
+    document.getElementById('zoom-in-btn').addEventListener('click', () => zoomCamera(0.8));
+    document.getElementById('zoom-out-btn').addEventListener('click', () => zoomCamera(1.25));
+
     document.querySelectorAll('.cam-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const view = btn.dataset.view;
@@ -843,7 +864,7 @@
           camera.position.set(14, 7.5, z + 15);
           controls.target.set(0, 0, z);
         } else if (view === 'wheel') {
-          camera.position.set(0, 0, z + 18);
+          camera.position.set(0, 0, z + getWheelFitDistance());
           controls.target.set(0, 0, z);
         } else if (view === 'side') {
           camera.position.set(22, 2, 0);
