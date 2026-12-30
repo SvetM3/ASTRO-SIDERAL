@@ -817,7 +817,9 @@
       const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
       const sprite = new THREE.Sprite(mat);
       const aspect = canvas.width / canvas.height;
-      sprite.scale.set(aspect * scale, scale, 1);
+      // Ограничаваме вертикалния мащаб, за да не се разтягат дългите имена на зодиите
+      const clampedScale = Math.min(scale, scale / Math.max(1, aspect * 0.45));
+      sprite.scale.set(aspect * clampedScale, clampedScale, 1);
       return sprite;
     }
 
@@ -874,15 +876,15 @@
 
       ZODIAC_SIGNS.forEach((sign, i) => {
         const midAngle = (i * 30 + 15) * DEG2RAD;
-        const gx = Math.cos(midAngle) * (WHEEL_RADIUS + 0.55);
-        const gy = Math.sin(midAngle) * (WHEEL_RADIUS + 0.55);
-        const glyphSprite = createTextSprite(sign.symbol, sign.color, 64, 1.0);
+        const gx = Math.cos(midAngle) * (WHEEL_RADIUS + 0.62);
+        const gy = Math.sin(midAngle) * (WHEEL_RADIUS + 0.62);
+        const glyphSprite = createTextSprite(sign.symbol, sign.color, 64, 0.92);
         glyphSprite.position.set(gx, gy, 0.05);
         wheelGroup.add(glyphSprite);
 
-        const lx = Math.cos(midAngle) * (WHEEL_RADIUS + 1.25);
-        const ly = Math.sin(midAngle) * (WHEEL_RADIUS + 1.25);
-        const labelSprite = createTextSprite(sign.name, '#cbd5e1', 30, 0.85);
+        const lx = Math.cos(midAngle) * (WHEEL_RADIUS + 1.58);
+        const ly = Math.sin(midAngle) * (WHEEL_RADIUS + 1.58);
+        const labelSprite = createTextSprite(sign.name, '#cbd5e1', 28, 0.72);
         labelSprite.position.set(lx, ly, 0.05);
         wheelGroup.add(labelSprite);
         zodiacLabelSprites.push({ sprite: labelSprite, idx: i });
@@ -1163,7 +1165,7 @@
       zodiacLabelSprites.forEach(item => {
         const oldSprite = item.sprite;
         const pos = oldSprite.position.clone();
-        const newSprite = createTextSprite(getSignName(item.idx), '#cbd5e1', 30, 0.85);
+        const newSprite = createTextSprite(getSignName(item.idx), '#cbd5e1', 28, 0.72);
         newSprite.position.copy(pos);
         wheelGroup.remove(oldSprite);
         if (oldSprite.material && oldSprite.material.map) oldSprite.material.map.dispose();
@@ -1321,10 +1323,10 @@
 
     function getWheelFitDistance() {
       const fovRad = camera.fov * DEG2RAD;
-      const radiusWithLabels = WHEEL_RADIUS + 4.4;
+      const radiusWithLabels = WHEEL_RADIUS + 4.9;
       const distV = radiusWithLabels / Math.tan(fovRad / 2);
       const distH = distV / Math.max(camera.aspect, 0.5);
-      return Math.max(distV, distH, 29);
+      return Math.max(distV, distH, 30);
     }
 
     function zoomCamera(factor) {
