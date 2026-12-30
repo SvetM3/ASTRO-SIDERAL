@@ -861,13 +861,22 @@
         const view = btn.dataset.view;
         const z = wheelGroup.position.z;
         if (view === '3d') {
+          showRibbons = true;
+          ribbonsGroup.visible = true;
+          toggleRibbonsBtn.classList.remove('opacity-40');
           camera.position.set(14, 7.5, z + 15);
           controls.target.set(0, 0, z);
         } else if (view === 'wheel') {
-          // По-голямо отместване по Y (-2.0), за да са Стрелец и Козирог изцяло над долния панел
-          camera.position.set(0, -2.0, z + getWheelFitDistance());
-          controls.target.set(0, -2.0, z);
+          // В изглед "Колело" скриваме 3D лентите, за да не влизат в камерата
+          showRibbons = false;
+          ribbonsGroup.visible = false;
+          toggleRibbonsBtn.classList.add('opacity-40');
+          camera.position.set(0, -1.6, z + getWheelFitDistance());
+          controls.target.set(0, -1.6, z);
         } else if (view === 'side') {
+          showRibbons = true;
+          ribbonsGroup.visible = true;
+          toggleRibbonsBtn.classList.remove('opacity-40');
           camera.position.set(22, 2, 0);
           controls.target.set(0, 0, 0);
         }
