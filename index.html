@@ -154,9 +154,19 @@
 
       <div class="flex-1 flex flex-col gap-1">
         <input id="day-slider" type="range" min="0" max="364" step="0.25" value="0" class="timeline-slider" />
-        <div class="flex justify-between text-[10px] text-slate-400 px-0.5 font-medium">
-          <span>Яну</span><span>Фев</span><span>Мар</span><span>Апр</span><span>Май</span><span>Юни</span>
-          <span>Юли</span><span>Авг</span><span>Сеп</span><span>Окт</span><span>Ное</span><span>Дек</span>
+        <div class="relative h-4 text-[10px] text-slate-400 font-medium">
+          <span class="absolute left-0">Яну</span>
+          <span class="absolute -translate-x-1/2" style="left: 8.5%">Фев</span>
+          <span class="absolute -translate-x-1/2" style="left: 16.2%">Мар</span>
+          <span class="absolute -translate-x-1/2" style="left: 24.7%">Апр</span>
+          <span class="absolute -translate-x-1/2" style="left: 32.9%">Май</span>
+          <span class="absolute -translate-x-1/2" style="left: 41.4%">Юни</span>
+          <span class="absolute -translate-x-1/2" style="left: 49.6%">Юли</span>
+          <span class="absolute -translate-x-1/2" style="left: 58.1%">Авг</span>
+          <span class="absolute -translate-x-1/2" style="left: 66.6%">Сеп</span>
+          <span class="absolute -translate-x-1/2" style="left: 74.8%">Окт</span>
+          <span class="absolute -translate-x-1/2" style="left: 83.3%">Ное</span>
+          <span class="absolute -translate-x-1/2" style="left: 91.5%">Дек</span>
         </div>
       </div>
     </div>
