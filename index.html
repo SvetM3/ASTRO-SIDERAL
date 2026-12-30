@@ -839,10 +839,10 @@
     // Пресети за камерата
     function getWheelFitDistance() {
       const fovRad = camera.fov * DEG2RAD;
-      const radiusWithLabels = WHEEL_RADIUS + 3.6;
+      const radiusWithLabels = WHEEL_RADIUS + 4.4;
       const distV = radiusWithLabels / Math.tan(fovRad / 2);
       const distH = distV / Math.max(camera.aspect, 0.5);
-      return Math.max(distV, distH, 26);
+      return Math.max(distV, distH, 29);
     }
 
     function zoomCamera(factor) {
@@ -864,9 +864,9 @@
           camera.position.set(14, 7.5, z + 15);
           controls.target.set(0, 0, z);
         } else if (view === 'wheel') {
-          // Леко отместване по Y (-1.1), за да се повдигне колелото над долния контролен панел
-          camera.position.set(0, -1.1, z + getWheelFitDistance());
-          controls.target.set(0, -1.1, z);
+          // По-голямо отместване по Y (-2.0), за да са Стрелец и Козирог изцяло над долния панел
+          camera.position.set(0, -2.0, z + getWheelFitDistance());
+          controls.target.set(0, -2.0, z);
         } else if (view === 'side') {
           camera.position.set(22, 2, 0);
           controls.target.set(0, 0, 0);
