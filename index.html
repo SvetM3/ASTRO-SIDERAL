@@ -128,12 +128,12 @@
   </header>
 
   <!-- Горен десен панел: Текущи сидерални позиции на планетите -->
-  <aside class="fixed top-4 right-4 z-10 w-56 sm:w-64 glass-panel rounded-2xl p-3.5 pointer-events-auto hidden sm:block">
+  <aside class="fixed top-4 right-4 z-10 w-64 sm:w-80 glass-panel rounded-2xl p-3.5 pointer-events-auto hidden sm:block">
     <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10">
       <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Позиции на планетите</h2>
       <span id="aspect-count-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/20">0 аспекта</span>
     </div>
-    <ul id="planet-list" class="space-y-1.5 text-xs custom-scroll max-h-60 overflow-y-auto pr-1">
+    <ul id="planet-list" class="space-y-2 text-xs custom-scroll max-h-72 overflow-y-auto pr-1">
       <!-- Попълва се динамично от JavaScript -->
     </ul>
   </aside>
@@ -180,6 +180,10 @@
           </select>
         </label>
 
+        <button id="ayanamsa-info-btn" title="Какво е Аянамша?" class="w-7 h-7 rounded-xl bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/30 text-purple-200 font-bold transition flex items-center justify-center">
+          ?
+        </button>
+
         <button id="speed-btn" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-2.5 py-1.5 text-slate-200 font-medium transition">
           1x
         </button>
@@ -209,6 +213,41 @@
       </div>
     </div>
   </footer>
+
+  <!-- Модален прозорец: Обяснение за Аянамша -->
+  <div id="ayanamsa-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full p-5 sm:p-6 border border-white/15 relative">
+      <button id="close-ayanamsa-modal" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white flex items-center justify-center transition">
+        ✕
+      </button>
+      <h3 class="text-base sm:text-lg font-semibold text-white mb-1">Какво е Аянамша?</h3>
+      <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+        Аянамша е ъгловата разлика между <strong class="text-slate-200">тропическия зодиак</strong> (вързан към сезоните) и <strong class="text-slate-200">сидералния зодиак</strong> (вързан към реалните съзвездия), причинена от прецесията на земната ос (~1° на всеки 72 години).
+      </p>
+
+      <div class="space-y-3 text-xs leading-relaxed">
+        <div class="p-3 rounded-xl bg-white/5 border border-sky-400/20">
+          <div class="font-semibold text-sky-300 mb-0.5">Lahiri (Chitrapaksha)</div>
+          <p class="text-slate-300">Най-популярната и официална система във Ведическата (Джйотиш) астрология и правителството на Индия. Поставя звездата Спика (Chitra) точно на 0° Везни.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white/5 border border-purple-400/20">
+          <div class="font-semibold text-purple-300 mb-0.5">Fagan-Bradley</div>
+          <p class="text-slate-300">Основната система в Западната сидерална астрология, разработена от Сирил Фейгън и Доналд Брадли. Базирана е на звездата Алдебаран и Антарес на 15° Телец / Скорпион.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white/5 border border-emerald-400/20">
+          <div class="font-semibold text-emerald-300 mb-0.5">Raman</div>
+          <p class="text-slate-300">Създадена от известния индийски астролог Б. В. Раман. Дава стойност с около 1.4° по-малка от Lahiri и се използва от много последователи на класическия Джйотиш.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white/5 border border-amber-400/20">
+          <div class="font-semibold text-amber-300 mb-0.5">Тропическа система (0°)</div>
+          <p class="text-slate-300">Стандартната западна сезонна астрология, без корекция за прецесия. Началото на Овен винаги съвпада с пролетното равноденствие.</p>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     /*************************************************************************
@@ -279,32 +318,31 @@
       tropical: { label: 'Тропическа',     base2000: 0.00000  }
     };
 
-    /*************************************************************************
-     * 2. СИДЕРАЛНО ИЗЧИСЛИТЕЛНО ЯДРО (VSOP87 / ELP2000 + Swiss Eph WASM мост)
-     *************************************************************************/
-    const DEG2RAD = Math.PI / 180;
-    const RAD2DEG = 180 / Math.PI;
+    // Кратки значения на планетите (за разбираемо обяснение на позициите)
+    const PLANET_ROLE = {
+      sun:     'Воля, енергия и фокус',
+      moon:    'Емоции, нужди и ритъм',
+      mercury: 'Ум, комуникация и идеи',
+      venus:   'Любов, ценности и хармония',
+      mars:    'Действие, импулс и смелост',
+      jupiter: 'Растеж, късмет и мъдрост',
+      saturn:  'Структура, уроци и граници'
+    };
 
-    function norm360(deg) {
-      let r = deg % 360;
-      if (r < 0) r += 360;
-      return r;
-    }
-
-    /** Изчислява Юлиански дни спрямо епоха J2000.0 (1 януари 2000, 12:00 UTC) */
-    function daysSinceJ2000(date) {
-      const j2000 = Date.UTC(2000, 0, 1, 12, 0, 0);
-      return (date.getTime() - j2000) / 86400000;
-    }
-
-    /**
-     * Архитектурен мост за Swiss Ephemeris (WASM).
-     * Ако по-късно заредиш swe_wasm (например чрез WebAssembly модул),
-     * регистрирай го тук и getSiderealLongitude ще го използва приоритетно.
-     */
-    window.SwissEphBridge = {
-      isReady: false,
-      calcSiderealLongitude: null // function(planetId, date, ayanamsaKey) => number | null
+    // Кратък характер на всеки зодиакален знак
+    const SIGN_TRAIT = {
+      'Овен':     'в импулсивен и смел стил',
+      'Телец':    'стабилно, практично и търпеливо',
+      'Близнаци': 'любопитно, гъвкаво и общително',
+      'Рак':      'грижовно, интуитивно и емоционално',
+      'Лъв':      'уверено, творчески и щедро',
+      'Дева':     'аналитично, точно и подредено',
+      'Везни':    'в търсене на баланс и дипломация',
+      'Скорпион': 'дълбоко, интензивно и трансформиращо',
+      'Стрелец':  'оптимистично, свободно и визионерски',
+      'Козирог':  'дисциплинирано, зряло и целенасочено',
+      'Водолей':  'нестандартно, независимо и новаторски',
+      'Риби':     'мечтателно, състрадателно и духовно'
     };
 
     const BODY_MAP = {
@@ -316,6 +354,19 @@
       jupiter: 'Jupiter',
       saturn: 'Saturn'
     };
+
+    const DEG2RAD = Math.PI / 180;
+    const RAD2DEG = 180 / Math.PI;
+    const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
+
+    function norm360(deg) {
+      const r = deg % 360;
+      return r < 0 ? r + 360 : r;
+    }
+
+    function daysSinceJ2000(date) {
+      return (date.getTime() - J2000_MS) / 86400000;
+    }
 
     /** Изчислява Аянамша за дадена дата и избрана система */
     function getAyanamsa(date, systemKey) {
@@ -630,15 +681,21 @@
         currentPositions.push({ planet: p, lon: lon, x: x, y: y });
 
         const fmt = formatDegreeSign(lon);
+        const desc = (PLANET_ROLE[p.id] || '') + ' — ' + (SIGN_TRAIT[fmt.sign.name] || '');
         listHtml +=
-          '<li class="flex items-center justify-between py-0.5 border-b border-white/5 last:border-0">' +
-            '<span class="flex items-center gap-1.5 font-medium" style="color:' + p.hex + '">' +
-              '<span class="text-sm">' + p.symbol + '</span>' +
-              '<span class="text-slate-200">' + p.name + '</span>' +
-            '</span>' +
-            '<span class="text-slate-300 font-mono text-[11px]">' +
-              '<span style="color:' + fmt.sign.color + '">' + fmt.sign.symbol + '</span> ' + fmt.text +
-            '</span>' +
+          '<li class="py-1.5 border-b border-white/5 last:border-0">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="flex items-center gap-1.5 font-medium" style="color:' + p.hex + '">' +
+                '<span class="text-sm">' + p.symbol + '</span>' +
+                '<span class="text-slate-100">' + p.name + '</span>' +
+              '</span>' +
+              '<span class="text-slate-200 font-mono text-[11px] flex items-center gap-1">' +
+                '<span style="color:' + fmt.sign.color + '">' + fmt.sign.symbol + '</span>' +
+                '<span class="font-sans font-medium text-slate-200">' + fmt.sign.name + '</span>' +
+                '<span class="text-slate-400">' + fmt.text + '</span>' +
+              '</span>' +
+            '</div>' +
+            '<div class="text-[10px] text-slate-400 mt-0.5 pl-5 leading-snug">' + desc + '</div>' +
           '</li>';
       });
 
@@ -696,26 +753,24 @@
     const toggleRibbonsBtn = document.getElementById('toggle-ribbons');
     const togglePlanetsMobile = document.getElementById('toggle-planets-mobile');
     const asidePanel = document.querySelector('aside');
+    const ayanamsaInfoBtn = document.getElementById('ayanamsa-info-btn');
+    const ayanamsaModal = document.getElementById('ayanamsa-modal');
+    const closeAyanamsaModal = document.getElementById('close-ayanamsa-modal');
 
-    // Стартиране на днешната дата (ако годината съвпада)
-    const now = new Date();
-    currentYear = now.getUTCFullYear();
-    yearInput.value = currentYear;
-    const startOfYear = Date.UTC(currentYear, 0, 1);
-    currentDay = Math.min(364, Math.max(0, (now.getTime() - startOfYear) / 86400000));
-    daySlider.value = currentDay;
-
-    daySlider.addEventListener('input', (e) => {
-      currentDay = parseFloat(e.target.value);
-      updateSceneForCurrentDate();
+    ayanamsaInfoBtn.addEventListener('click', () => {
+      ayanamsaModal.classList.remove('hidden');
+      ayanamsaModal.classList.add('flex');
     });
 
-    yearInput.addEventListener('change', (e) => {
-      const y = parseInt(e.target.value, 10);
-      if (!isNaN(y) && y >= 1950 && y <= 2100) {
-        currentYear = y;
-        rebuildYearRibbons();
-        updateSceneForCurrentDate();
+    closeAyanamsaModal.addEventListener('click', () => {
+      ayanamsaModal.classList.add('hidden');
+      ayanamsaModal.classList.remove('flex');
+    });
+
+    ayanamsaModal.addEventListener('click', (e) => {
+      if (e.target === ayanamsaModal) {
+        ayanamsaModal.classList.add('hidden');
+        ayanamsaModal.classList.remove('flex');
       }
     });
 
