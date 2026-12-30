@@ -127,6 +127,7 @@
       <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg p-0.5 flex-shrink-0">
         <button data-lang="bg" class="lang-btn px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-500 text-slate-950 transition">BG</button>
         <button data-lang="en" class="lang-btn px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-300 hover:text-white transition">EN</button>
+        <button data-lang="de" class="lang-btn px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-300 hover:text-white transition">DE</button>
       </div>
     </div>
     <p id="engine-status" class="text-[11px] sm:text-xs text-slate-400 mb-3">
@@ -496,6 +497,37 @@
         ramanDesc: 'Created by renowned Indian astrologer B. V. Raman. Gives a value about 1.4° smaller than Lahiri and is used by many classical Jyotish practitioners.',
         tropicalTitle: 'Tropical System (0°)',
         tropicalDesc: 'Standard Western seasonal astrology with no precession correction. 0° Aries always aligns with the vernal equinox.'
+      },
+      de: {
+        title: 'Siderischer 3D-Transit-Visualisierer',
+        engineStatus: 'Ephemeriden: VSOP87 / ELP2000 (hohe Präzision) • bereit für Swiss Eph WASM.',
+        date: 'Datum',
+        ayanamsa: 'Ayanamsa',
+        planetsPanel: 'Planetenpositionen',
+        planetsMobile: 'Planeten ▾',
+        year: 'Jahr:',
+        system: 'System:',
+        tropicalOpt: 'Tropisch (0°)',
+        aspectsBtn: 'Aspekte',
+        ribbonsBtn: 'Trajektorien',
+        cam3d: '3D-Perspektive',
+        camWheel: 'Rad',
+        camSide: 'Seitlich',
+        months: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
+        aspectOne: '1 Aspekt',
+        aspectMany: ' Aspekte',
+        aspectsModalTitle: 'Aktive Aspekte des Tages',
+        noAspects: 'Keine aktiven Aspekte für diesen Tag (oder die Ebene „Aspekte“ ist deaktiviert).',
+        orbLabel: 'Orbis',
+        themesLabel: 'Themen:',
+        adviceLabel: 'Rat:',
+        ayanamsaModalTitle: 'Was ist Ayanamsa?',
+        ayanamsaModalIntro: 'Ayanamsa ist der Winkelunterschied zwischen dem <strong class="text-slate-200">tropischen Tierkreis</strong> (an die Jahreszeiten gebunden) und dem <strong class="text-slate-200">siderischen Tierkreis</strong> (an die realen Sternbilder gebunden), verursacht durch die Präzession der Erdachse (~1° alle 72 Jahre).',
+        lahiriDesc: 'Das bekannteste und offizielle System der vedischen (Jyotish-)Astrologie und der indischen Regierung. Setzt den Stern Spica (Chitra) exakt auf 0° Waage.',
+        faganDesc: 'Das Hauptsystem der westlichen siderischen Astrologie, entwickelt von Cyril Fagan und Donald Bradley. Basiert auf Aldebaran und Antares bei 15° Stier / Skorpion.',
+        ramanDesc: 'Erstellt vom bekannten indischen Astrologen B. V. Raman. Liegt etwa 1,4° unter Lahiri und wird von vielen Anhängern des klassischen Jyotish verwendet.',
+        tropicalTitle: 'Tropisches System (0°)',
+        tropicalDesc: 'Die klassische westliche saisonale Astrologie ohne Präzessionskorrektur. 0° Widder fällt immer auf die Frühlings-Tagundnachtgleiche.'
       }
     };
 
@@ -503,8 +535,16 @@
       'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
       'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'
     ];
+    const ZODIAC_NAMES_DE = [
+      'Widder', 'Stier', 'Zwillinge', 'Krebs', 'Löwe', 'Jungfrau',
+      'Waage', 'Skorpion', 'Schütze', 'Steinbock', 'Wassermann', 'Fische'
+    ];
     const PLANET_NAMES_EN = {
       sun: 'Sun', moon: 'Moon', mercury: 'Mercury', venus: 'Venus',
+      mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn'
+    };
+    const PLANET_NAMES_DE = {
+      sun: 'Sonne', moon: 'Mond', mercury: 'Merkur', venus: 'Venus',
       mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn'
     };
     const PLANET_ROLE_EN = {
@@ -515,6 +555,15 @@
       mars:    'Action, drive & courage',
       jupiter: 'Growth, luck & wisdom',
       saturn:  'Structure, lessons & limits'
+    };
+    const PLANET_ROLE_DE = {
+      sun:     'Wille, Energie & Fokus',
+      moon:    'Gefühle, Bedürfnisse & Rhythmus',
+      mercury: 'Verstand, Kommunikation & Ideen',
+      venus:   'Liebe, Werte & Harmonie',
+      mars:    'Handlung, Antrieb & Mut',
+      jupiter: 'Wachstum, Glück & Weisheit',
+      saturn:  'Struktur, Lektionen & Grenzen'
     };
     const SIGN_TRAITS_EN = [
       'boldly and impulsively',
@@ -530,12 +579,33 @@
       'unconventionally & innovatively',
       'dreamily, compassionately & spiritually'
     ];
+    const SIGN_TRAITS_DE = [
+      'mutig und impulsiv',
+      'beständig, praktisch & geduldig',
+      'neugierig, flexibel & gesellig',
+      'fürsorglich, intuitiv & emotional',
+      'selbstbewusst, kreativ & großzügig',
+      'analytisch, präzise & ordentlich',
+      'auf der Suche nach Balance & Diplomatie',
+      'tiefgründig, intensiv & transformierend',
+      'optimistisch, frei & visionär',
+      'diszipliniert, reif & zielstrebig',
+      'unkonventionell & innovativ',
+      'verträumt, mitfühlend & spirituell'
+    ];
     const ASPECT_I18N_EN = {
       0:   { name: 'Conjunction', meaning: 'Merging and amplifying both planets’ energies — strong focus and new beginnings.', advice: 'Great time to initiate a goal and direct attention to the shared theme.' },
       60:  { name: 'Sextile',     meaning: 'Harmonious opportunity for easy progress, cooperation, and fresh ideas.', advice: 'Act proactively — seize the chance, connect, plan, or learn something new.' },
       90:  { name: 'Square',      meaning: 'Dynamic tension and friction pushing toward change and growth.', advice: 'Avoid impulsive conflicts. Channel the energy into focused work, sport, or problem-solving.' },
       120: { name: 'Trine',       meaning: 'Smooth, natural harmony, support, and ease of expression.', advice: 'Lean into your talents, finish projects, and enjoy the flow without getting complacent.' },
       180: { name: 'Opposition',  meaning: 'Polarity and contrast — a need to balance two differing perspectives.', advice: 'Seek compromise and the middle ground. Listen to the other side and avoid extremes.' }
+    };
+    const ASPECT_I18N_DE = {
+      0:   { name: 'Konjunktion', meaning: 'Verschmelzung und Verstärkung beider Planetenenergien — starker Fokus und Neubeginn.', advice: 'Guter Zeitpunkt, ein Ziel zu starten und die Aufmerksamkeit auf das gemeinsame Thema zu richten.' },
+      60:  { name: 'Sextil',      meaning: 'Harmonische Chance für leichten Fortschritt, Zusammenarbeit und frische Ideen.', advice: 'Handeln Sie proaktiv — nutzen Sie die Gelegenheit für Kontakte, Planung oder Neues.' },
+      90:  { name: 'Quadrat',     meaning: 'Dynamische Spannung und Reibung, die zu Veränderung und Wachstum antreibt.', advice: 'Vermeiden Sie impulsive Konflikte. Lenken Sie die Energie in konzentrierte Arbeit oder Sport.' },
+      120: { name: 'Trigon',      meaning: 'Fließende, natürliche Harmonie, Unterstützung und Leichtigkeit.', advice: 'Vertrauen Sie auf Ihre Talente, schließen Sie Projekte ab und nutzen Sie den Schwung.' },
+      180: { name: 'Opposition',  meaning: 'Polarität und Gegenpol — Bedürfnis nach Ausgleich zwischen zwei Perspektiven.', advice: 'Suchen Sie einen Kompromiss und die goldene Mitte. Hören Sie der Gegenseite zu.' }
     };
     const PAIR_THEMES_EN = {
       'sun-moon':        'Connects conscious will and emotional needs — inner alignment or tension between desire and feeling.',
@@ -560,12 +630,38 @@
       'mars-saturn':     'Patient, persistent work under pressure — energy asks for a clear plan and discipline.',
       'jupiter-saturn':  'Balance between growth and limits — a key moment for long-term life and career decisions.'
     };
+    const PAIR_THEMES_DE = {
+      'sun-moon':        'Verbindet bewussten Willen und emotionale Bedürfnisse — innerer Einklang oder Spannung zwischen Wunsch und Gefühl.',
+      'sun-mercury':     'Schärft geistige Klarheit, Selbstausdruck und Fokus auf Gespräche, Ideen und Entscheidungen.',
+      'sun-venus':       'Bringt Wärme, Kreativität und das Verlangen nach Schönheit, Genuss und Harmonie in Beziehungen.',
+      'sun-mars':        'Steigert Energie, Ehrgeiz und Tatendrang — starker Impuls, die eigenen Ziele durchzusetzen.',
+      'sun-jupiter':     'Erweitert den Horizont, bringt Optimismus, Erfolgsglauben und den Wunsch nach Wachstum.',
+      'sun-saturn':      'Fordert Reife, Verantwortung und Disziplin — ein Test für die Tragfähigkeit Ihrer Pläne.',
+      'moon-mercury':    'Verbindet Gefühle und Gedanken — stärkere Intuition in der Kommunikation und Bedürfnis nach Austausch.',
+      'moon-venus':      'Zärtlichkeit, Bedürfnis nach Nähe, Geborgenheit und Ästhetik; günstig für Liebe und Familie.',
+      'moon-mars':       'Erhöht emotionale Reaktionsfähigkeit, Leidenschaft und den Mut, Wichtiges zu schützen.',
+      'moon-jupiter':    'Großzügigkeit, emotionaler Aufschwung und Bedürfnis nach Sinn, Reisen oder neuen Erfahrungen.',
+      'moon-saturn':     'Ernsthaftigkeit, Zurückhaltung und klare Grenzen; Zeit für Geduld und Selbstkontrolle.',
+      'mercury-venus':   'Diplomatische, angenehme Kommunikation — ideal für Verhandlungen, Flirt, Kunst und Versöhnung.',
+      'mercury-mars':    'Schneller, scharfer Verstand und direkte Rede — achten Sie auf zu scharfe Worte.',
+      'mercury-jupiter': 'Weitblick, große Ideen, Lernen und langfristige Planung.',
+      'mercury-saturn':  'Konzentration, Logik und Präzision — passend für Analysen, Dokumente und Struktur.',
+      'venus-mars':      'Anziehungskraft, Leidenschaft und kreativer Schwung — Zusammenspiel von Nähe und Initiative.',
+      'venus-jupiter':   'Soziale Leichtigkeit, Freude, Glück in Partnerschaften und Lust zum Feiern.',
+      'venus-saturn':    'Stabilität, Loyalität und Realismus in Liebe und Finanzen; Prüfung des wahren Wertes.',
+      'mars-jupiter':    'Mutiges Handeln, Begeisterung und großer Schwung — Energie nicht zu sehr verzetteln.',
+      'mars-saturn':     'Geduldige, ausdauernde Arbeit unter Druck — verlangt einen klaren Plan und Disziplin.',
+      'jupiter-saturn':  'Balance zwischen Wachstum und Grenzen — wichtiger Moment für langfristige Lebensentscheidungen.'
+    };
 
     const zodiacLabelSprites = [];
 
     function getPairTheme(idA, idB) {
       if (currentLang === 'en') {
         return PAIR_THEMES_EN[idA + '-' + idB] || PAIR_THEMES_EN[idB + '-' + idA] || '';
+      }
+      if (currentLang === 'de') {
+        return PAIR_THEMES_DE[idA + '-' + idB] || PAIR_THEMES_DE[idB + '-' + idA] || '';
       }
       return PAIR_THEMES[idA + '-' + idB] || PAIR_THEMES[idB + '-' + idA] || '';
     }
@@ -576,19 +672,28 @@
     }
 
     function getSignName(idx) {
-      return currentLang === 'en' ? ZODIAC_NAMES_EN[idx] : ZODIAC_SIGNS[idx].name;
+      if (currentLang === 'en') return ZODIAC_NAMES_EN[idx];
+      if (currentLang === 'de') return ZODIAC_NAMES_DE[idx];
+      return ZODIAC_SIGNS[idx].name;
     }
     function getPlanetName(p) {
-      return currentLang === 'en' ? (PLANET_NAMES_EN[p.id] || p.name) : p.name;
+      if (currentLang === 'en') return PLANET_NAMES_EN[p.id] || p.name;
+      if (currentLang === 'de') return PLANET_NAMES_DE[p.id] || p.name;
+      return p.name;
     }
     function getPlanetRole(p) {
-      return currentLang === 'en' ? (PLANET_ROLE_EN[p.id] || '') : (PLANET_ROLE[p.id] || '');
+      if (currentLang === 'en') return PLANET_ROLE_EN[p.id] || '';
+      if (currentLang === 'de') return PLANET_ROLE_DE[p.id] || '';
+      return PLANET_ROLE[p.id] || '';
     }
     function getSignTrait(idx) {
-      return currentLang === 'en' ? SIGN_TRAITS_EN[idx] : (SIGN_TRAIT[ZODIAC_SIGNS[idx].name] || '');
+      if (currentLang === 'en') return SIGN_TRAITS_EN[idx];
+      if (currentLang === 'de') return SIGN_TRAITS_DE[idx];
+      return SIGN_TRAIT[ZODIAC_SIGNS[idx].name] || '';
     }
     function getAspectText(asp) {
       if (currentLang === 'en' && ASPECT_I18N_EN[asp.angle]) return ASPECT_I18N_EN[asp.angle];
+      if (currentLang === 'de' && ASPECT_I18N_DE[asp.angle]) return ASPECT_I18N_DE[asp.angle];
       return { name: asp.name, meaning: asp.meaning, advice: asp.advice };
     }
 
@@ -885,9 +990,9 @@
       wheelGroup.position.z = zPos;
 
       const dayNum = date.getUTCDate();
-      const monthName = t.months[date.getUTCMonth()];
-      displayDateEl.textContent = dayNum + ' ' + monthName + ' ' + date.getUTCFullYear();
-      const sysLabel = currentAyanamsa === 'tropical' ? (currentLang === 'en' ? 'Tropical' : 'Тропическа') : AYANAMSA_SYSTEMS[currentAyanamsa].label;
+      const sysLabel = currentAyanamsa === 'tropical'
+        ? (currentLang === 'en' ? 'Tropical' : (currentLang === 'de' ? 'Tropisch' : 'Тропическа'))
+        : AYANAMSA_SYSTEMS[currentAyanamsa].label;
       displayAyanamsaEl.textContent = sysLabel + ' (' + ayanamsaVal.toFixed(3) + '\u00B0)';
 
       const currentPositions = [];
