@@ -329,13 +329,13 @@
     const SIGN_GLYPHS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
 
     const PLANETS = [
-      { id: 'sun',     glyph: '☉', color: '#facc15', radius: 6.2, speed: 360 / 365.2422, phase2027: 280.4 },
-      { id: 'moon',    glyph: '☽', color: '#e2e8f0', radius: 5.5, speed: 360 / 27.3217,  phase2027: 205.2 },
-      { id: 'mercury', glyph: '☿', color: '#2dd4bf', radius: 6.8, speed: 360 / 365.2422, phase2027: 274.1, oscAmp: 22, oscPeriod: 115.88, oscPhase: 0.4 },
-      { id: 'venus',   glyph: '♀', color: '#f472b6', radius: 7.4, speed: 360 / 365.2422, phase2027: 238.6, oscAmp: 46, oscPeriod: 583.92, oscPhase: 1.9 },
-      { id: 'mars',    glyph: '♂', color: '#fb7185', radius: 8.1, speed: 360 / 686.98,   phase2027: 158.0 },
-      { id: 'jupiter', glyph: '♃', color: '#38bdf8', radius: 8.9, speed: 360 / 4332.59,  phase2027: 147.2 },
-      { id: 'saturn',  glyph: '♄', color: '#a78bfa', radius: 9.7, speed: 360 / 10759.22, phase2027: 12.8 }
+      { id: 'sun',     glyph: '☉', color: '#facc15', radius: 6.2 },
+      { id: 'moon',    glyph: '☽', color: '#e2e8f0', radius: 5.5 },
+      { id: 'mercury', glyph: '☿', color: '#2dd4bf', radius: 6.8 },
+      { id: 'venus',   glyph: '♀', color: '#f472b6', radius: 7.4 },
+      { id: 'mars',    glyph: '♂', color: '#fb7185', radius: 8.1 },
+      { id: 'jupiter', glyph: '♃', color: '#38bdf8', radius: 8.9 },
+      { id: 'saturn',  glyph: '♄', color: '#a78bfa', radius: 9.7 }
     ];
 
     const ASPECT_DEFS = [
@@ -377,7 +377,7 @@
 
     function getAyanamsa(year, dayOfYear, key) {
       const t = (year + dayOfYear / 365.2422) - 2000.0;
-      const precession = t * (50.29 / 3600);
+      const precession = t * (50.290966 / 3600);
       const base2000 = {
         lahiri: 23.857,
         raman: 22.400,
@@ -388,11 +388,129 @@
       return (base2000[key] ?? 23.857) + precession;
     }
 
+    // ---------------------------------------------------------
+    // TRUE ASTRONOMICAL EPHEMERIS (Paul Schlyter J2000 Elements)
+    // Computes accurate geocentric tropical ecliptic longitude
+    // for Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn
+    // ---------------------------------------------------------
+    const DEG2RAD = Math.PI / 180;
+    const RAD2DEG = 180 / Math.PI;
+
+    function dateToDaysJ2000(year, dayOfYear) {
+      // UT 12:00 (noon) for the given day of year
+      const ms = Date.UTC(year, 0, 1 + Math.floor(dayOfYear), 12, 0, 0) + (dayOfYear % 1) * 86400000;
+      const jd = ms / 86400000 + 2440587.5;
+      return jd - 2451543.5; // days since 1999 Dec 31 0:00 UT (Schlyter epoch)
+    }
+
+    function solveKepler(M, e) {
+      let E = M + e * Math.sin(M) * (1 + e * Math.cos(M));
+      for (let i = 0; i < 6; i++) {
+        const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+        E -= dE;
+        if (Math.abs(dE) < 1e-7) break;
+      }
+      return E;
+    }
+
+    function getSunHelio(d) {
+      const w = norm360(282.9404 + 4.70935e-5 * d) * DEG2RAD;
+      const e = 0.016709 - 1.151e-9 * d;
+      const M = norm360(356.0470 + 0.9856002585 * d) * DEG2RAD;
+      const E = solveKepler(M, e);
+      const xv = Math.cos(E) - e;
+      const yv = Math.sqrt(1 - e * e) * Math.sin(E);
+      const v = Math.atan2(yv, xv);
+      const r = Math.hypot(xv, yv);
+      const lonsun = v + w;
+      return {
+        lon: norm360(lonsun * RAD2DEG),
+        xs: r * Math.cos(lonsun),
+        ys: r * Math.sin(lonsun),
+        M: M,
+        w: w
+      };
+    }
+
+    function getMoonGeoLon(d, sun) {
+      const N = norm360(125.1228 - 0.0529538083 * d) * DEG2RAD;
+      const i = 5.1454 * DEG2RAD;
+      const w = norm360(318.0634 + 0.1643573223 * d) * DEG2RAD;
+      const a = 60.2666;
+      const e = 0.054900;
+      const M = norm360(115.3654 + 13.0649929509 * d) * DEG2RAD;
+
+      const E = solveKepler(M, e);
+      const xv = a * (Math.cos(E) - e);
+      const yv = a * Math.sqrt(1 - e * e) * Math.sin(E);
+      const v = Math.atan2(yv, xv);
+      const r = Math.hypot(xv, yv);
+
+      const xh = r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(i));
+      const yh = r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(i));
+      let lonecl = Math.atan2(yh, xh) * RAD2DEG;
+
+      // Major lunar perturbations (evection, variation, annual equation)
+      const Lm = N + w + M;
+      const Ls = sun.M + sun.w;
+      const D = Lm - Ls;
+      const F = Lm - N;
+      lonecl +=
+        -1.274 * Math.sin(M - 2 * D) +
+         0.658 * Math.sin(2 * D) -
+         0.186 * Math.sin(sun.M) -
+         0.059 * Math.sin(2 * M - 2 * D) -
+         0.057 * Math.sin(M - 2 * D + sun.M) +
+         0.053 * Math.sin(M + 2 * D) +
+         0.046 * Math.sin(2 * D - sun.M) +
+         0.041 * Math.sin(M - sun.M) -
+         0.035 * Math.sin(D) -
+         0.031 * Math.sin(M + sun.M) -
+         0.015 * Math.sin(2 * F - 2 * D) +
+         0.011 * Math.sin(M - 4 * D);
+
+      return norm360(lonecl);
+    }
+
+    function getPlanetGeoLon(planetId, d, sun) {
+      const el = {
+        mercury: { N0: 48.3313, Nd: 3.24587e-5, i0: 7.0047, id: 5.00e-8, w0: 29.1241, wd: 1.01444e-5, a: 0.387098, e0: 0.205635, ed: 5.59e-10, M0: 168.6562, Md: 4.0923344368 },
+        venus:   { N0: 76.6799, Nd: 2.46590e-5, i0: 3.3946, id: 2.75e-8, w0: 54.8910, wd: 1.38374e-5, a: 0.723330, e0: 0.006773, ed: -1.302e-9, M0: 48.0052, Md: 1.6021302244 },
+        mars:    { N0: 49.5574, Nd: 2.11081e-5, i0: 1.8497, id: -1.78e-8, w0: 286.5016, wd: 2.92961e-5, a: 1.523688, e0: 0.093405, ed: 2.516e-9, M0: 18.6021, Md: 0.5240207766 },
+        jupiter: { N0: 100.4542, Nd: 2.76854e-5, i0: 1.3030, id: -1.557e-7, w0: 273.8777, wd: 1.64505e-5, a: 5.20256, e0: 0.048498, ed: 4.469e-9, M0: 19.8950, Md: 0.0830853001 },
+        saturn:  { N0: 113.6634, Nd: 2.38980e-5, i0: 2.4886, id: -1.081e-7, w0: 339.3939, wd: 2.97661e-5, a: 9.55475, e0: 0.055546, ed: -9.499e-9, M0: 316.9670, Md: 0.0334442282 }
+      }[planetId];
+
+      const N = norm360(el.N0 + el.Nd * d) * DEG2RAD;
+      const i = (el.i0 + el.id * d) * DEG2RAD;
+      const w = norm360(el.w0 + el.wd * d) * DEG2RAD;
+      const e = el.e0 + el.ed * d;
+      const M = norm360(el.M0 + el.Md * d) * DEG2RAD;
+
+      const E = solveKepler(M, e);
+      const xv = el.a * (Math.cos(E) - e);
+      const yv = el.a * Math.sqrt(1 - e * e) * Math.sin(E);
+      const v = Math.atan2(yv, xv);
+      const r = Math.hypot(xv, yv);
+
+      const xh = r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(i));
+      const yh = r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(i));
+
+      const xg = xh + sun.xs;
+      const yg = yh + sun.ys;
+      return norm360(Math.atan2(yg, xg) * RAD2DEG);
+    }
+
     function getPlanetSiderealLon(planet, year, dayOfYear, ayanKey) {
-      const totalDaysFrom2027 = (year - 2027) * 365.2422 + dayOfYear;
-      let trop = planet.phase2027 + planet.speed * totalDaysFrom2027;
-      if (planet.oscAmp) {
-        trop += planet.oscAmp * Math.sin((2 * Math.PI * totalDaysFrom2027) / planet.oscPeriod + planet.oscPhase);
+      const d = dateToDaysJ2000(year, dayOfYear);
+      const sun = getSunHelio(d);
+      let trop;
+      if (planet.id === 'sun') {
+        trop = sun.lon;
+      } else if (planet.id === 'moon') {
+        trop = getMoonGeoLon(d, sun);
+      } else {
+        trop = getPlanetGeoLon(planet.id, d, sun);
       }
       const ayan = getAyanamsa(year, dayOfYear, ayanKey);
       return norm360(trop - ayan);
