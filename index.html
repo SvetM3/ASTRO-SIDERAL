@@ -51,6 +51,15 @@
       box-shadow: 0 0 12px rgba(56,189,248,0.9);
       cursor: pointer;
     }
+    input[type="range"]#day-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56,189,248,0.9);
+      cursor: pointer;
+    }
     .planet-label {
       position: absolute;
       pointer-events: none;
@@ -63,16 +72,18 @@
     }
     .month-ticks {
       position: relative;
-      height: 16px;
-      margin: 0 8px;
+      height: 18px;
+      width: 100%;
       font-size: 10px;
       color: #94a3b8;
       font-weight: 500;
+      user-select: none;
     }
     .month-ticks span {
       position: absolute;
       transform: translateX(-50%);
       top: 0;
+      line-height: 16px;
     }
   </style>
 </head>
@@ -125,7 +136,7 @@
           <svg id="play-icon" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
           <svg id="pause-icon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
-        <div class="flex-1 flex flex-col gap-1">
+        <div class="flex-1 flex flex-col gap-1 min-w-0">
           <input id="day-slider" type="range" min="0" max="364" step="0.1" value="0" class="w-full" />
           <div id="month-ticks" class="month-ticks"></div>
         </div>
@@ -137,7 +148,7 @@
           <div class="flex items-center gap-1">
             <span id="lbl-year" class="text-slate-400 whitespace-nowrap">Year:</span>
             <button id="year-prev" class="px-1.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 transition">&lt;</button>
-            <input id="year-input" type="number" value="2027" min="1900" max="2100" class="w-14 text-center bg-white/5 border border-white/10 rounded-lg py-1 text-white focus:outline-none focus:border-sky-400" />
+            <input id="year-input" type="number" value="2027" min="1900" max="2100" class="w-16 text-center bg-white/5 border border-white/10 rounded-lg py-1 text-white focus:outline-none focus:border-sky-400" />
             <button id="year-next" class="px-1.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 transition">&gt;</button>
           </div>
 
@@ -231,7 +242,7 @@
           Opposition: 'Polarization and awareness through contrast, balance and relationships.'
         },
         modalTitle: 'About Sidereal Ayanamsa',
-        modalBody: 'Ayanamsa is the angular difference between the tropical (seasonal) zodiac and the sidereal (fixed-star) zodiac caused by the precession of the equinoxes (~50.29" per year).',
+        modalBody: 'Ayanamsa is the angular difference between the tropical (seasonal) zodiac and the sidereal (fixed-star) zodiac caused by the precession of the equinoxes (~50.29" per year). Fixed Babylonian anchors 15° Taurus to Aldebaran.',
         months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
         signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
         planets: {
@@ -272,7 +283,7 @@
           Opposition: 'Polarisierung und Bewusstsein durch Kontrast, Balance und Begegnung.'
         },
         modalTitle: 'Über das siderische Ayanamsa',
-        modalBody: 'Das Ayanamsa ist der Winkelunterschied zwischen dem tropischen und dem siderischen Tierkreis aufgrund der Präzession (~50,29" pro Jahr).',
+        modalBody: 'Das Ayanamsa ist der Winkelunterschied zwischen dem tropischen und dem siderischen Tierkreis aufgrund der Präzession (~50,29" pro Jahr). Fixed Babylonian verankert 15° Stier auf Aldebaran.',
         months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
         signs: ['Widder', 'Stier', 'Zwillinge', 'Krebs', 'Löwe', 'Jungfrau', 'Waage', 'Skorpion', 'Schütze', 'Steinbock', 'Wassermann', 'Fische'],
         planets: {
@@ -321,24 +332,37 @@
     let speedIdx = 0;
 
     function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
-    function getMaxDays(y) { return isLeapYear(y) ? 365 : 364; }
+    function getMaxDays(y) { return isLeapYear(y) ? 366 : 365; }
     function norm360(deg) { let r = deg % 360; return r < 0 ? r + 360 : r; }
 
+    /**
+     * Computes exact pixel X positions for I..XII markers so that they align with
+     * the actual travel path of the native range thumb (accounting for thumb width).
+     */
     function renderMonthTicks() {
+      const slider = document.getElementById('day-slider');
       const container = document.getElementById('month-ticks');
-      const maxDays = getMaxDays(currentYear);
+      if (!slider || !container) return;
+
+      const sliderWidth = slider.clientWidth || container.clientWidth || 1;
+      const thumbRadius = 8; // 16px thumb diameter / 2
+      const usableTravel = Math.max(1, sliderWidth - thumbRadius * 2);
+      const maxDays = Math.max(1, getMaxDays(currentYear) - 1);
+
       container.innerHTML = ROMAN_MONTHS.map((label, m) => {
-        const midDate = new Date(Date.UTC(currentYear, m, 15));
-        const dayOfYear = (midDate - Date.UTC(currentYear, 0, 1)) / 86400000;
-        const pct = (dayOfYear / maxDays) * 100;
-        return `<span style="left:${pct.toFixed(2)}%">${label}</span>`;
+        const firstOfMonth = new Date(Date.UTC(currentYear, m, 1));
+        const dayOfYear = (firstOfMonth - Date.UTC(currentYear, 0, 1)) / 86400000;
+        const ratio = Math.min(1, Math.max(0, dayOfYear / maxDays));
+        const px = thumbRadius + ratio * usableTravel;
+        return `<span style="left:${px.toFixed(1)}px">${label}</span>`;
       }).join('');
     }
 
     function getAyanamsa(year, dayOfYear, key) {
       const t = (year + dayOfYear / 365.2422) - 2000.0;
       const precession = t * (50.290966 / 3600);
-      const base2000 = { lahiri: 23.857, raman: 22.400, kp: 23.758, fagan: 24.736, babylonian: 24.300 };
+      // Fixed Babylonian calibrated so Aldebaran sits at 15° Taurus (~24.79° at J2000)
+      const base2000 = { lahiri: 23.857, raman: 22.400, kp: 23.758, fagan: 24.736, babylonian: 24.790 };
       return (base2000[key] ?? 23.857) + precession;
     }
 
@@ -346,7 +370,9 @@
     const RAD2DEG = 180 / Math.PI;
 
     function dateToDaysJ2000(year, dayOfYear) {
-      const ms = Date.UTC(year, 0, 1 + Math.floor(dayOfYear), 12, 0, 0) + (dayOfYear % 1) * 86400000;
+      const wholeDay = Math.floor(dayOfYear);
+      const fracDay = dayOfYear - wholeDay;
+      const ms = Date.UTC(year, 0, 1 + wholeDay, 12, 0, 0) + fracDay * 86400000;
       return (ms / 86400000 + 2440587.5) - 2451543.5;
     }
 
@@ -492,7 +518,7 @@
         obj.material?.dispose();
       }
       if (!showRibbons) return;
-      const totalDays = getMaxDays(currentYear);
+      const totalDays = Math.max(1, getMaxDays(currentYear) - 1);
       PLANETS.forEach(p => {
         const samples = p.id === 'moon' ? 600 : 180;
         const pts = [];
@@ -526,6 +552,7 @@
 
     renderer.domElement.addEventListener('pointerdown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
     window.addEventListener('pointerup', () => { isDragging = false; });
+    window.addEventListener('pointercancel', () => { isDragging = false; });
     window.addEventListener('pointermove', e => {
       if (!isDragging) return;
       targetSpherical.theta -= (e.clientX - prevMouse.x) * 0.007;
@@ -535,6 +562,14 @@
     renderer.domElement.addEventListener('wheel', e => {
       targetSpherical.radius = Math.max(10, Math.min(60, targetSpherical.radius + e.deltaY * 0.02));
     }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderMonthTicks();
+    });
 
     function updateLanguageUI() {
       const t = I18N[currentLang];
@@ -567,10 +602,10 @@
 
     function updateSceneState() {
       const t = I18N[currentLang];
-      const maxDays = getMaxDays(currentYear);
-      if (currentDay > maxDays) currentDay = maxDays;
+      const maxDayIndex = Math.max(1, getMaxDays(currentYear) - 1);
+      if (currentDay > maxDayIndex) currentDay = maxDayIndex;
       const slider = document.getElementById('day-slider');
-      slider.max = maxDays;
+      slider.max = maxDayIndex;
       slider.value = currentDay;
 
       const dObj = new Date(Date.UTC(currentYear, 0, 1 + Math.floor(currentDay)));
@@ -727,10 +762,12 @@
     let lastTime = performance.now();
     function animate(now) {
       requestAnimationFrame(animate);
-      const dt = (now - lastTime) / 1000; lastTime = now;
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
       if (isPlaying) {
+        const maxDayIndex = Math.max(1, getMaxDays(currentYear) - 1);
         currentDay += dt * 8 * speedMultiplier;
-        if (currentDay >= getMaxDays(currentYear)) currentDay = 0;
+        if (currentDay > maxDayIndex) currentDay = currentDay % maxDayIndex;
         updateSceneState();
       }
       updateCameraPosition();
