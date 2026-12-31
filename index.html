@@ -29,11 +29,9 @@
       border: 1px solid rgba(148, 163, 184, 0.16);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
-    /* Custom thin scrollbar for side panel */
     .thin-scroll::-webkit-scrollbar { width: 5px; }
     .thin-scroll::-webkit-scrollbar-track { background: transparent; }
     .thin-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
-    /* Range slider styling */
     input[type="range"]#day-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -62,6 +60,19 @@
       text-shadow: 0 1px 6px rgba(0,0,0,0.95);
       white-space: nowrap;
       z-index: 5;
+    }
+    .month-ticks {
+      position: relative;
+      height: 16px;
+      margin: 0 8px;
+      font-size: 10px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+    .month-ticks span {
+      position: absolute;
+      transform: translateX(-50%);
+      top: 0;
     }
   </style>
 </head>
@@ -97,12 +108,12 @@
   </div>
 
   <!-- Top-right planets panel -->
-  <div class="glass-panel fixed top-4 right-4 z-20 rounded-2xl p-4 w-80 max-w-[calc(100vw-2rem)] max-h-[60vh] flex flex-col">
+  <div class="glass-panel fixed top-4 right-4 z-20 rounded-2xl p-4 w-80 max-w-[calc(100vw-2rem)] max-h-[72vh] flex flex-col">
     <div class="flex items-center justify-between mb-2.5 shrink-0">
       <h2 id="lbl-positions" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Planet Positions</h2>
       <button id="aspect-count-badge" type="button" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/30 hover:border-sky-300/60 font-medium cursor-pointer transition">0 aspects</button>
     </div>
-    <div id="planets-list" class="thin-scroll overflow-y-auto space-y-2 pr-1 text-xs"></div>
+    <div id="planets-list" class="thin-scroll overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
   </div>
 
   <!-- Bottom Control Bar -->
@@ -116,17 +127,13 @@
         </button>
         <div class="flex-1 flex flex-col gap-1">
           <input id="day-slider" type="range" min="0" max="364" step="0.1" value="0" class="w-full" />
-          <div class="grid grid-cols-12 text-center text-[10px] text-slate-400 font-medium">
-            <span>I</span><span>II</span><span>III</span><span>IV</span><span>V</span><span>VI</span>
-            <span>VII</span><span>VIII</span><span>IX</span><span>X</span><span>XI</span><span>XII</span>
-          </div>
+          <div id="month-ticks" class="month-ticks"></div>
         </div>
       </div>
 
-      <!-- Controls Row (Single line on desktop) -->
+      <!-- Controls Row -->
       <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap lg:flex-nowrap items-center gap-2">
-          <!-- Year selector -->
           <div class="flex items-center gap-1">
             <span id="lbl-year" class="text-slate-400 whitespace-nowrap">Year:</span>
             <button id="year-prev" class="px-1.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 transition">&lt;</button>
@@ -134,7 +141,6 @@
             <button id="year-next" class="px-1.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 transition">&gt;</button>
           </div>
 
-          <!-- Ayanamsa selector -->
           <div class="flex items-center gap-1.5">
             <span id="lbl-system" class="text-slate-400 whitespace-nowrap">System:</span>
             <select id="ayanamsa-select" class="bg-slate-900/90 border border-white/15 rounded-lg px-2 py-1 text-sky-200 focus:outline-none focus:border-sky-400">
@@ -147,11 +153,9 @@
             <button id="ayanamsa-info-btn" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 font-semibold flex items-center justify-center transition" title="About Ayanamsa">?</button>
           </div>
 
-          <!-- Speed toggle -->
           <button id="speed-btn" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 font-medium whitespace-nowrap transition">1x</button>
         </div>
 
-        <!-- View & Action buttons -->
         <div class="flex flex-wrap lg:flex-nowrap items-center gap-1.5">
           <button id="zoom-in-btn" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 font-bold flex items-center justify-center transition" title="Zoom in">+</button>
           <button id="zoom-out-btn" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 font-bold flex items-center justify-center transition" title="Zoom out">−</button>
@@ -198,9 +202,6 @@
   </div>
 
   <script>
-    // =========================================================
-    // 1. TRANSLATIONS (EN & DE only)
-    // =========================================================
     const I18N = {
       en: {
         title: 'Sidereal 3D Transit Visualizer',
@@ -221,13 +222,7 @@
         aspectsModalTitle: 'Active Aspects',
         noAspectsText: 'No major aspects are active on this date.',
         orbLabel: 'orb',
-        aspectNames: {
-          Conjunction: 'Conjunction',
-          Sextile: 'Sextile',
-          Square: 'Square',
-          Trine: 'Trine',
-          Opposition: 'Opposition'
-        },
+        aspectNames: { Conjunction: 'Conjunction', Sextile: 'Sextile', Square: 'Square', Trine: 'Trine', Opposition: 'Opposition' },
         aspectMeanings: {
           Conjunction: 'Unified focus and amplified energy between the two planets.',
           Sextile: 'Constructive opportunity, flow of ideas and gentle cooperation.',
@@ -236,23 +231,9 @@
           Opposition: 'Polarization and awareness through contrast, balance and relationships.'
         },
         modalTitle: 'About Sidereal Ayanamsa',
-        modalBody: 'Ayanamsa is the angular difference between the tropical (seasonal) zodiac and the sidereal (fixed-star) zodiac caused by the precession of the equinoxes (~50.29" per year). Choose between Lahiri (Chitrapaksha), Raman, Krishnamurti (KP), Fagan-Bradley, or Fixed Babylonian (Aldebaran = 15° Taurus).',
+        modalBody: 'Ayanamsa is the angular difference between the tropical (seasonal) zodiac and the sidereal (fixed-star) zodiac caused by the precession of the equinoxes (~50.29" per year).',
         months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
         signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
-        signThemes: [
-          'bold, pioneering and direct',
-          'steady, practical and patient',
-          'curious, adaptable and communicative',
-          'intuitive, protective and reflective',
-          'expressive, proud and creative',
-          'analytical, precise and discerning',
-          'balanced, diplomatic and relational',
-          'intense, transformative and focused',
-          'optimistic, freedom-loving and visionary',
-          'disciplined, structured and ambitious',
-          'original, independent and forward-looking',
-          'compassionate, imaginative and spiritual'
-        ],
         planets: {
           sun: { name: 'Sun', desc: 'Will, vitality and focus' },
           moon: { name: 'Moon', desc: 'Emotions, needs and rhythm' },
@@ -282,13 +263,7 @@
         aspectsModalTitle: 'Aktive Aspekte',
         noAspectsText: 'An diesem Datum sind keine Hauptaspekte aktiv.',
         orbLabel: 'Orbis',
-        aspectNames: {
-          Conjunction: 'Konjunktion',
-          Sextile: 'Sextil',
-          Square: 'Quadrat',
-          Trine: 'Trigon',
-          Opposition: 'Opposition'
-        },
+        aspectNames: { Conjunction: 'Konjunktion', Sextile: 'Sextil', Square: 'Quadrat', Trine: 'Trigon', Opposition: 'Opposition' },
         aspectMeanings: {
           Conjunction: 'Gebündelter Fokus und verstärkte Energie zwischen beiden Planeten.',
           Sextile: 'Konstruktive Chance, Ideenfluss und harmonische Zusammenarbeit.',
@@ -297,23 +272,9 @@
           Opposition: 'Polarisierung und Bewusstsein durch Kontrast, Balance und Begegnung.'
         },
         modalTitle: 'Über das siderische Ayanamsa',
-        modalBody: 'Das Ayanamsa ist der Winkelunterschied zwischen dem tropischen (jahreszeitlichen) und dem siderischen (Fixstern-)Tierkreis aufgrund der Präzession der Tagundnachtgleichen (~50,29" pro Jahr). Wählen Sie zwischen Lahiri (Chitrapaksha), Raman, Krishnamurti (KP), Fagan-Bradley oder Fixed Babylonian (Aldebaran = 15° Stier).',
+        modalBody: 'Das Ayanamsa ist der Winkelunterschied zwischen dem tropischen und dem siderischen Tierkreis aufgrund der Präzession (~50,29" pro Jahr).',
         months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
         signs: ['Widder', 'Stier', 'Zwillinge', 'Krebs', 'Löwe', 'Jungfrau', 'Waage', 'Skorpion', 'Schütze', 'Steinbock', 'Wassermann', 'Fische'],
-        signThemes: [
-          'mutig, pionierhaft und direkt',
-          'stabil, praktisch und geduldig',
-          'neugierig, flexibel und kommunikativ',
-          'intuitiv, schützend und reflektiert',
-          'ausdrucksstark, stolz und kreativ',
-          'analytisch, präzise und sorgfältig',
-          'ausgeglichen, diplomatisch und verbindend',
-          'intensiv, transformativ und fokussiert',
-          'optimistisch, freiheitsliebend und visionär',
-          'diszipliniert, strukturiert und ehrgeizig',
-          'originell, unabhängig und zukunftsorientiert',
-          'mitfühlend, fantasievoll und spirituell'
-        ],
         planets: {
           sun: { name: 'Sonne', desc: 'Wille, Vitalität und Fokus' },
           moon: { name: 'Mond', desc: 'Emotionen, Bedürfnisse und Rhythmus' },
@@ -326,16 +287,17 @@
       }
     };
 
+    const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
     const SIGN_GLYPHS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
 
     const PLANETS = [
-      { id: 'sun',     glyph: '☉', color: '#facc15', radius: 6.2 },
-      { id: 'moon',    glyph: '☽', color: '#e2e8f0', radius: 5.5 },
-      { id: 'mercury', glyph: '☿', color: '#2dd4bf', radius: 6.8 },
-      { id: 'venus',   glyph: '♀', color: '#f472b6', radius: 7.4 },
-      { id: 'mars',    glyph: '♂', color: '#fb7185', radius: 8.1 },
-      { id: 'jupiter', glyph: '♃', color: '#38bdf8', radius: 8.9 },
-      { id: 'saturn',  glyph: '♄', color: '#a78bfa', radius: 9.7 }
+      { id: 'sun',     glyph: '☉', color: '#facc15', radius: 10.4 },
+      { id: 'moon',    glyph: '☽', color: '#e2e8f0', radius: 9.9 },
+      { id: 'mercury', glyph: '☿', color: '#2dd4bf', radius: 9.4 },
+      { id: 'venus',   glyph: '♀', color: '#f472b6', radius: 8.9 },
+      { id: 'mars',    glyph: '♂', color: '#fb7185', radius: 8.4 },
+      { id: 'jupiter', glyph: '♃', color: '#38bdf8', radius: 7.9 },
+      { id: 'saturn',  glyph: '♄', color: '#a78bfa', radius: 7.4 }
     ];
 
     const ASPECT_DEFS = [
@@ -346,12 +308,9 @@
       { name: 'Opposition',  angle: 180, orb: 8, color: 0xa855f7 }
     ];
 
-    // =========================================================
-    // 2. STATE (Default: EN, Year 2027)
-    // =========================================================
     let currentLang = 'en';
     let currentYear = 2027;
-    let currentDay = 0; // 0..364
+    let currentDay = 0;
     let currentAyanamsaKey = 'lahiri';
     let isPlaying = false;
     let speedMultiplier = 1;
@@ -361,54 +320,40 @@
     const speeds = [1, 2, 5, 10];
     let speedIdx = 0;
 
-    function isLeapYear(y) {
-      return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
-    }
+    function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
+    function getMaxDays(y) { return isLeapYear(y) ? 365 : 364; }
+    function norm360(deg) { let r = deg % 360; return r < 0 ? r + 360 : r; }
 
-    function getMaxDays(y) {
-      return isLeapYear(y) ? 365 : 364;
-    }
-
-    function norm360(deg) {
-      let r = deg % 360;
-      if (r < 0) r += 360;
-      return r;
+    function renderMonthTicks() {
+      const container = document.getElementById('month-ticks');
+      const maxDays = getMaxDays(currentYear);
+      container.innerHTML = ROMAN_MONTHS.map((label, m) => {
+        const midDate = new Date(Date.UTC(currentYear, m, 15));
+        const dayOfYear = (midDate - Date.UTC(currentYear, 0, 1)) / 86400000;
+        const pct = (dayOfYear / maxDays) * 100;
+        return `<span style="left:${pct.toFixed(2)}%">${label}</span>`;
+      }).join('');
     }
 
     function getAyanamsa(year, dayOfYear, key) {
       const t = (year + dayOfYear / 365.2422) - 2000.0;
       const precession = t * (50.290966 / 3600);
-      const base2000 = {
-        lahiri: 23.857,
-        raman: 22.400,
-        kp: 23.758,
-        fagan: 24.736,
-        babylonian: 24.300
-      };
+      const base2000 = { lahiri: 23.857, raman: 22.400, kp: 23.758, fagan: 24.736, babylonian: 24.300 };
       return (base2000[key] ?? 23.857) + precession;
     }
 
-    // ---------------------------------------------------------
-    // TRUE ASTRONOMICAL EPHEMERIS (Paul Schlyter J2000 Elements)
-    // Computes accurate geocentric tropical ecliptic longitude
-    // for Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn
-    // ---------------------------------------------------------
     const DEG2RAD = Math.PI / 180;
     const RAD2DEG = 180 / Math.PI;
 
     function dateToDaysJ2000(year, dayOfYear) {
-      // UT 12:00 (noon) for the given day of year
       const ms = Date.UTC(year, 0, 1 + Math.floor(dayOfYear), 12, 0, 0) + (dayOfYear % 1) * 86400000;
-      const jd = ms / 86400000 + 2440587.5;
-      return jd - 2451543.5; // days since 1999 Dec 31 0:00 UT (Schlyter epoch)
+      return (ms / 86400000 + 2440587.5) - 2451543.5;
     }
 
     function solveKepler(M, e) {
       let E = M + e * Math.sin(M) * (1 + e * Math.cos(M));
       for (let i = 0; i < 6; i++) {
-        const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-        E -= dE;
-        if (Math.abs(dE) < 1e-7) break;
+        E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
       }
       return E;
     }
@@ -423,52 +368,24 @@
       const v = Math.atan2(yv, xv);
       const r = Math.hypot(xv, yv);
       const lonsun = v + w;
-      return {
-        lon: norm360(lonsun * RAD2DEG),
-        xs: r * Math.cos(lonsun),
-        ys: r * Math.sin(lonsun),
-        M: M,
-        w: w
-      };
+      return { lon: norm360(lonsun * RAD2DEG), xs: r * Math.cos(lonsun), ys: r * Math.sin(lonsun), M, w };
     }
 
     function getMoonGeoLon(d, sun) {
       const N = norm360(125.1228 - 0.0529538083 * d) * DEG2RAD;
       const i = 5.1454 * DEG2RAD;
       const w = norm360(318.0634 + 0.1643573223 * d) * DEG2RAD;
-      const a = 60.2666;
-      const e = 0.054900;
+      const a = 60.2666, e = 0.054900;
       const M = norm360(115.3654 + 13.0649929509 * d) * DEG2RAD;
-
       const E = solveKepler(M, e);
-      const xv = a * (Math.cos(E) - e);
-      const yv = a * Math.sqrt(1 - e * e) * Math.sin(E);
-      const v = Math.atan2(yv, xv);
-      const r = Math.hypot(xv, yv);
-
+      const xv = a * (Math.cos(E) - e), yv = a * Math.sqrt(1 - e * e) * Math.sin(E);
+      const v = Math.atan2(yv, xv), r = Math.hypot(xv, yv);
       const xh = r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(i));
       const yh = r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(i));
       let lonecl = Math.atan2(yh, xh) * RAD2DEG;
-
-      // Major lunar perturbations (evection, variation, annual equation)
-      const Lm = N + w + M;
-      const Ls = sun.M + sun.w;
-      const D = Lm - Ls;
-      const F = Lm - N;
-      lonecl +=
-        -1.274 * Math.sin(M - 2 * D) +
-         0.658 * Math.sin(2 * D) -
-         0.186 * Math.sin(sun.M) -
-         0.059 * Math.sin(2 * M - 2 * D) -
-         0.057 * Math.sin(M - 2 * D + sun.M) +
-         0.053 * Math.sin(M + 2 * D) +
-         0.046 * Math.sin(2 * D - sun.M) +
-         0.041 * Math.sin(M - sun.M) -
-         0.035 * Math.sin(D) -
-         0.031 * Math.sin(M + sun.M) -
-         0.015 * Math.sin(2 * F - 2 * D) +
-         0.011 * Math.sin(M - 4 * D);
-
+      const Lm = N + w + M, Ls = sun.M + sun.w, D = Lm - Ls;
+      lonecl += -1.274 * Math.sin(M - 2 * D) + 0.658 * Math.sin(2 * D) - 0.186 * Math.sin(sun.M)
+        - 0.059 * Math.sin(2 * M - 2 * D) - 0.057 * Math.sin(M - 2 * D + sun.M) + 0.053 * Math.sin(M + 2 * D);
       return norm360(lonecl);
     }
 
@@ -480,40 +397,22 @@
         jupiter: { N0: 100.4542, Nd: 2.76854e-5, i0: 1.3030, id: -1.557e-7, w0: 273.8777, wd: 1.64505e-5, a: 5.20256, e0: 0.048498, ed: 4.469e-9, M0: 19.8950, Md: 0.0830853001 },
         saturn:  { N0: 113.6634, Nd: 2.38980e-5, i0: 2.4886, id: -1.081e-7, w0: 339.3939, wd: 2.97661e-5, a: 9.55475, e0: 0.055546, ed: -9.499e-9, M0: 316.9670, Md: 0.0334442282 }
       }[planetId];
-
-      const N = norm360(el.N0 + el.Nd * d) * DEG2RAD;
-      const i = (el.i0 + el.id * d) * DEG2RAD;
-      const w = norm360(el.w0 + el.wd * d) * DEG2RAD;
-      const e = el.e0 + el.ed * d;
+      const N = norm360(el.N0 + el.Nd * d) * DEG2RAD, i = (el.i0 + el.id * d) * DEG2RAD;
+      const w = norm360(el.w0 + el.wd * d) * DEG2RAD, e = el.e0 + el.ed * d;
       const M = norm360(el.M0 + el.Md * d) * DEG2RAD;
-
       const E = solveKepler(M, e);
-      const xv = el.a * (Math.cos(E) - e);
-      const yv = el.a * Math.sqrt(1 - e * e) * Math.sin(E);
-      const v = Math.atan2(yv, xv);
-      const r = Math.hypot(xv, yv);
-
+      const xv = el.a * (Math.cos(E) - e), yv = el.a * Math.sqrt(1 - e * e) * Math.sin(E);
+      const v = Math.atan2(yv, xv), r = Math.hypot(xv, yv);
       const xh = r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(i));
       const yh = r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(i));
-
-      const xg = xh + sun.xs;
-      const yg = yh + sun.ys;
-      return norm360(Math.atan2(yg, xg) * RAD2DEG);
+      return norm360(Math.atan2(yh + sun.ys, xh + sun.xs) * RAD2DEG);
     }
 
     function getPlanetSiderealLon(planet, year, dayOfYear, ayanKey) {
       const d = dateToDaysJ2000(year, dayOfYear);
       const sun = getSunHelio(d);
-      let trop;
-      if (planet.id === 'sun') {
-        trop = sun.lon;
-      } else if (planet.id === 'moon') {
-        trop = getMoonGeoLon(d, sun);
-      } else {
-        trop = getPlanetGeoLon(planet.id, d, sun);
-      }
-      const ayan = getAyanamsa(year, dayOfYear, ayanKey);
-      return norm360(trop - ayan);
+      const trop = planet.id === 'sun' ? sun.lon : (planet.id === 'moon' ? getMoonGeoLon(d, sun) : getPlanetGeoLon(planet.id, d, sun));
+      return norm360(trop - getAyanamsa(year, dayOfYear, ayanKey));
     }
 
     function degToSignInfo(lon) {
@@ -524,69 +423,41 @@
       return { signIdx, deg, min };
     }
 
-    // =========================================================
-    // 3. THREE.JS SCENE SETUP
-    // =========================================================
     const container = document.getElementById('canvas-container');
     const labelsLayer = document.getElementById('labels-layer');
-
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x030712);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(16, 12, 22);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
-    // Subtle ambient + point lights
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-    const keyLight = new THREE.PointLight(0x38bdf8, 1.5, 100);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const keyLight = new THREE.PointLight(0x38bdf8, 1.4, 100);
     keyLight.position.set(10, 15, 15);
     scene.add(keyLight);
 
-    // Starfield
-    const starGeo = new THREE.BufferGeometry();
-    const starCount = 1200;
-    const starPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      const r = 45 + Math.random() * 65;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      starPos[i * 3 + 2] = r * Math.cos(phi);
-    }
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.22, transparent: true, opacity: 0.65 })));
-
-    // World root group
     const wheelGroup = new THREE.Group();
     scene.add(wheelGroup);
 
-    // Zodiac Ring
     const ringRadius = 11.0;
-    const ringGeo = new THREE.RingGeometry(ringRadius - 0.18, ringRadius + 0.18, 96);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    wheelGroup.add(ringMesh);
+    wheelGroup.add(new THREE.Mesh(
+      new THREE.RingGeometry(ringRadius - 0.18, ringRadius + 0.18, 96),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+    ));
 
-    const innerRingGeo = new THREE.RingGeometry(ringRadius - 1.2, ringRadius - 1.15, 96);
-    const innerRingMat = new THREE.MeshBasicMaterial({ color: 0x64748b, side: THREE.DoubleSide, transparent: true, opacity: 0.35 });
-    wheelGroup.add(new THREE.Mesh(innerRingGeo, innerRingMat));
-
-    // 12 Sign Divider Lines & Labels
     const signLabelEls = [];
     for (let i = 0; i < 12; i++) {
       const angle = (i * 30 * Math.PI) / 180;
-      const lineGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(Math.cos(angle) * (ringRadius - 1.2), Math.sin(angle) * (ringRadius - 1.2), 0),
-        new THREE.Vector3(Math.cos(angle) * (ringRadius + 0.2), Math.sin(angle) * (ringRadius + 0.2), 0)
-      ]);
-      wheelGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.6 })));
-
+      wheelGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(Math.cos(angle) * 6.8, Math.sin(angle) * 6.8, 0),
+          new THREE.Vector3(Math.cos(angle) * (ringRadius + 0.2), Math.sin(angle) * (ringRadius + 0.2), 0)
+        ]),
+        new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 })
+      ));
       const el = document.createElement('div');
       el.className = 'planet-label text-purple-300';
       el.innerHTML = `<span class="text-sm mr-1">${SIGN_GLYPHS[i]}</span><span class="sign-name"></span>`;
@@ -594,31 +465,21 @@
       signLabelEls.push({ el, angle: angle + (15 * Math.PI) / 180 });
     }
 
-    // Planet Meshes & Labels
     const planetObjects = {};
     PLANETS.forEach(p => {
       const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(p.id === 'sun' ? 0.55 : p.id === 'jupiter' ? 0.46 : p.id === 'saturn' ? 0.42 : 0.32, 24, 24),
-        new THREE.MeshStandardMaterial({
-          color: p.color,
-          emissive: p.color,
-          emissiveIntensity: 0.55,
-          roughness: 0.3,
-          metalness: 0.1
-        })
+        new THREE.SphereGeometry(p.id === 'sun' ? 0.42 : 0.28, 20, 20),
+        new THREE.MeshStandardMaterial({ color: p.color, emissive: p.color, emissiveIntensity: 0.55 })
       );
       wheelGroup.add(mesh);
-
       const el = document.createElement('div');
       el.className = 'planet-label';
       el.style.color = p.color;
       el.textContent = p.glyph;
       labelsLayer.appendChild(el);
-
       planetObjects[p.id] = { data: p, mesh, label: el };
     });
 
-    // Groups for dynamic ribbons and aspects
     const ribbonsGroup = new THREE.Group();
     const aspectsGroup = new THREE.Group();
     wheelGroup.add(ribbonsGroup);
@@ -627,31 +488,27 @@
     function rebuildYearRibbons() {
       while (ribbonsGroup.children.length > 0) {
         const obj = ribbonsGroup.children.pop();
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) obj.material.dispose();
+        obj.geometry?.dispose();
+        obj.material?.dispose();
       }
       if (!showRibbons) return;
-
       const totalDays = getMaxDays(currentYear);
       PLANETS.forEach(p => {
         const samples = p.id === 'moon' ? 600 : 180;
         const pts = [];
         for (let i = 0; i <= samples; i++) {
           const d = (i / samples) * totalDays;
-          const lon = getPlanetSiderealLon(p, currentYear, d, currentAyanamsaKey);
-          const rad = (lon * Math.PI) / 180;
-          const z = -(d / totalDays) * 26;
-          pts.push(new THREE.Vector3(Math.cos(rad) * p.radius, Math.sin(rad) * p.radius, z));
+          const rad = (getPlanetSiderealLon(p, currentYear, d, currentAyanamsaKey) * Math.PI) / 180;
+          pts.push(new THREE.Vector3(Math.cos(rad) * p.radius, Math.sin(rad) * p.radius, -(d / totalDays) * 26));
         }
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        const mat = new THREE.LineBasicMaterial({ color: p.color, transparent: true, opacity: p.id === 'moon' ? 0.32 : 0.72 });
-        ribbonsGroup.add(new THREE.Line(geo, mat));
+        ribbonsGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: p.color, transparent: true, opacity: p.id === 'moon' ? 0.25 : 0.65 })
+        ));
       });
     }
 
-    // Simple mouse orbit control
-    let isDragging = false;
-    let prevMouse = { x: 0, y: 0 };
+    let isDragging = false, prevMouse = { x: 0, y: 0 };
     let camSpherical = { radius: 28, theta: 0.55, phi: 1.15 };
     let targetSpherical = { ...camSpherical };
 
@@ -659,34 +516,26 @@
       camSpherical.radius += (targetSpherical.radius - camSpherical.radius) * 0.1;
       camSpherical.theta += (targetSpherical.theta - camSpherical.theta) * 0.1;
       camSpherical.phi += (targetSpherical.phi - camSpherical.phi) * 0.1;
-
-      const x = camSpherical.radius * Math.sin(camSpherical.phi) * Math.sin(camSpherical.theta);
-      const y = camSpherical.radius * Math.cos(camSpherical.phi);
-      const z = camSpherical.radius * Math.sin(camSpherical.phi) * Math.cos(camSpherical.theta);
-      camera.position.set(x, y, z);
+      camera.position.set(
+        camSpherical.radius * Math.sin(camSpherical.phi) * Math.sin(camSpherical.theta),
+        camSpherical.radius * Math.cos(camSpherical.phi),
+        camSpherical.radius * Math.sin(camSpherical.phi) * Math.cos(camSpherical.theta)
+      );
       camera.lookAt(0, 0, -4);
     }
 
-    renderer.domElement.addEventListener('pointerdown', e => {
-      isDragging = true;
-      prevMouse = { x: e.clientX, y: e.clientY };
-    });
+    renderer.domElement.addEventListener('pointerdown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
     window.addEventListener('pointerup', () => { isDragging = false; });
     window.addEventListener('pointermove', e => {
       if (!isDragging) return;
-      const dx = e.clientX - prevMouse.x;
-      const dy = e.clientY - prevMouse.y;
+      targetSpherical.theta -= (e.clientX - prevMouse.x) * 0.007;
+      targetSpherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, targetSpherical.phi - (e.clientY - prevMouse.y) * 0.007));
       prevMouse = { x: e.clientX, y: e.clientY };
-      targetSpherical.theta -= dx * 0.007;
-      targetSpherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, targetSpherical.phi - dy * 0.007));
     });
     renderer.domElement.addEventListener('wheel', e => {
       targetSpherical.radius = Math.max(10, Math.min(60, targetSpherical.radius + e.deltaY * 0.02));
     }, { passive: true });
 
-    // =========================================================
-    // 4. UI UPDATES & RENDERING
-    // =========================================================
     function updateLanguageUI() {
       const t = I18N[currentLang];
       document.documentElement.lang = currentLang;
@@ -703,7 +552,6 @@
       document.getElementById('toggle-aspects-btn').textContent = t.aspects;
       document.getElementById('toggle-ribbons-btn').textContent = t.trajectories;
       document.getElementById('support-btn-label').textContent = t.donate;
-      document.getElementById('support-btn').title = t.donate;
       document.getElementById('modal-title').textContent = t.modalTitle;
       document.getElementById('modal-body').textContent = t.modalBody;
       document.getElementById('aspects-modal-title').textContent = t.aspectsModalTitle;
@@ -713,11 +561,7 @@
           ? 'lang-btn px-1.5 py-0.5 text-xs rounded-md bg-sky-500/30 text-sky-200 border border-sky-400/40 font-medium transition'
           : 'lang-btn px-1.5 py-0.5 text-xs rounded-md bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition';
       });
-
-      signLabelEls.forEach((item, idx) => {
-        item.el.querySelector('.sign-name').textContent = t.signs[idx];
-      });
-
+      signLabelEls.forEach((item, idx) => { item.el.querySelector('.sign-name').textContent = t.signs[idx]; });
       updateSceneState();
     }
 
@@ -725,98 +569,70 @@
       const t = I18N[currentLang];
       const maxDays = getMaxDays(currentYear);
       if (currentDay > maxDays) currentDay = maxDays;
-
       const slider = document.getElementById('day-slider');
       slider.max = maxDays;
       slider.value = currentDay;
 
-      // Date display
       const dObj = new Date(Date.UTC(currentYear, 0, 1 + Math.floor(currentDay)));
       document.getElementById('current-date').textContent = `${dObj.getUTCDate()} ${t.months[dObj.getUTCMonth()]} ${dObj.getUTCFullYear()}`;
-
-      // Ayanamsa display
       const ayanVal = getAyanamsa(currentYear, currentDay, currentAyanamsaKey);
-      const ayanLabel = currentAyanamsaKey.charAt(0).toUpperCase() + currentAyanamsaKey.slice(1);
-      document.getElementById('current-ayanamsa').textContent = `${ayanLabel} (${ayanVal.toFixed(3)}°)`;
+      document.getElementById('current-ayanamsa').textContent = `${currentAyanamsaKey[0].toUpperCase() + currentAyanamsaKey.slice(1)} (${ayanVal.toFixed(3)}°)`;
 
-      // Update planets
       const currentLons = {};
       const listHtml = [];
-
       PLANETS.forEach(p => {
         const lon = getPlanetSiderealLon(p, currentYear, currentDay, currentAyanamsaKey);
         currentLons[p.id] = lon;
         const rad = (lon * Math.PI) / 180;
-        const obj = planetObjects[p.id];
-        obj.mesh.position.set(Math.cos(rad) * p.radius, Math.sin(rad) * p.radius, 0);
-
+        planetObjects[p.id].mesh.position.set(Math.cos(rad) * p.radius, Math.sin(rad) * p.radius, 0);
         const sInfo = degToSignInfo(lon);
         const pMeta = t.planets[p.id];
         listHtml.push(`
-          <div class="p-2 rounded-xl bg-white/5 border border-white/10">
-            <div class="flex items-center justify-between gap-2 mb-0.5">
+          <div class="p-1.5 rounded-xl bg-white/5 border border-white/10">
+            <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 font-semibold" style="color:${p.color}">
-                <span class="text-sm">${p.glyph}</span>
-                <span>${pMeta.name}</span>
+                <span>${p.glyph}</span><span>${pMeta.name}</span>
               </div>
               <div class="text-[11px] font-medium text-purple-200">
                 ${SIGN_GLYPHS[sInfo.signIdx]} ${t.signs[sInfo.signIdx]} ${String(sInfo.deg).padStart(2, '0')}°${String(sInfo.min).padStart(2, '0')}'
               </div>
             </div>
-            <div class="text-[10px] text-slate-400 leading-snug">
-              ${pMeta.desc} — ${t.signThemes[sInfo.signIdx]}
-            </div>
           </div>
         `);
       });
-
       document.getElementById('planets-list').innerHTML = listHtml.join('');
 
-      // Rebuild aspect lines
       while (aspectsGroup.children.length > 0) {
         const line = aspectsGroup.children.pop();
-        if (line.geometry) line.geometry.dispose();
-        if (line.material) line.material.dispose();
+        line.geometry?.dispose();
+        line.material?.dispose();
       }
-
       let aspectCount = 0;
       activeAspectsList = [];
       for (let i = 0; i < PLANETS.length; i++) {
         for (let j = i + 1; j < PLANETS.length; j++) {
-          const p1 = PLANETS[i];
-          const p2 = PLANETS[j];
+          const p1 = PLANETS[i], p2 = PLANETS[j];
           let diff = Math.abs(currentLons[p1.id] - currentLons[p2.id]);
           if (diff > 180) diff = 360 - diff;
-
           for (const asp of ASPECT_DEFS) {
             const orb = Math.abs(diff - asp.angle);
             if (orb <= asp.orb) {
               aspectCount++;
-              activeAspectsList.push({
-                p1,
-                p2,
-                asp,
-                exactAngle: diff,
-                orb
-              });
+              activeAspectsList.push({ p1, p2, asp, exactAngle: diff, orb });
               if (showAspects) {
-                const pos1 = planetObjects[p1.id].mesh.position;
-                const pos2 = planetObjects[p2.id].mesh.position;
-                const geo = new THREE.BufferGeometry().setFromPoints([pos1.clone(), pos2.clone()]);
-                const mat = new THREE.LineBasicMaterial({ color: asp.color, transparent: true, opacity: 0.75 });
-                aspectsGroup.add(new THREE.Line(geo, mat));
+                aspectsGroup.add(new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints([planetObjects[p1.id].mesh.position.clone(), planetObjects[p2.id].mesh.position.clone()]),
+                  new THREE.LineBasicMaterial({ color: asp.color, transparent: true, opacity: 0.7 })
+                ));
               }
               break;
             }
           }
         }
       }
-
       activeAspectsList.sort((a, b) => a.orb - b.orb);
       document.getElementById('aspect-count-badge').textContent = `${aspectCount} ${aspectCount === 1 ? t.aspectWord : t.aspectsWord}`;
-      if (!document.getElementById('aspects-modal').classList.contains('hidden')) {
-        renderAspectsModal();
-      }
+      if (!document.getElementById('aspects-modal').classList.contains('hidden')) renderAspectsModal();
     }
 
     function renderAspectsModal() {
@@ -826,24 +642,19 @@
         listEl.innerHTML = `<div class="p-3 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-center">${t.noAspectsText}</div>`;
         return;
       }
-
       listEl.innerHTML = activeAspectsList.map(item => {
         const hex = '#' + item.asp.color.toString(16).padStart(6, '0');
-        const p1Name = t.planets[item.p1.id].name;
-        const p2Name = t.planets[item.p2.id].name;
-        const aspName = t.aspectNames[item.asp.name] || item.asp.name;
-        const aspMeaning = t.aspectMeanings[item.asp.name] || '';
         return `
           <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
             <div class="flex items-center justify-between gap-2">
               <div class="font-semibold text-white flex items-center gap-1.5">
-                <span style="color:${item.p1.color}">${item.p1.glyph} ${p1Name}</span>
-                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold" style="background:${hex}22; color:${hex}; border:1px solid ${hex}55">${aspName} (${item.asp.angle}°)</span>
-                <span style="color:${item.p2.color}">${item.p2.glyph} ${p2Name}</span>
+                <span style="color:${item.p1.color}">${item.p1.glyph} ${t.planets[item.p1.id].name}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px]" style="background:${hex}22;color:${hex};border:1px solid ${hex}55">${t.aspectNames[item.asp.name]} (${item.asp.angle}°)</span>
+                <span style="color:${item.p2.color}">${item.p2.glyph} ${t.planets[item.p2.id].name}</span>
               </div>
-              <span class="text-[11px] text-slate-400 whitespace-nowrap">${t.orbLabel}: ${item.orb.toFixed(1)}°</span>
+              <span class="text-[11px] text-slate-400">${t.orbLabel}: ${item.orb.toFixed(1)}°</span>
             </div>
-            <p class="text-[11px] text-slate-300 leading-snug">${aspMeaning}</p>
+            <p class="text-[11px] text-slate-300">${t.aspectMeanings[item.asp.name]}</p>
           </div>
         `;
       }).join('');
@@ -851,165 +662,83 @@
 
     function projectToScreen(vec3) {
       const v = vec3.clone().project(camera);
-      return {
-        x: (v.x * 0.5 + 0.5) * window.innerWidth,
-        y: (-v.y * 0.5 + 0.5) * window.innerHeight,
-        visible: v.z < 1
-      };
+      return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, visible: v.z < 1 };
     }
 
     function updateLabels() {
       signLabelEls.forEach(item => {
-        const p = new THREE.Vector3(Math.cos(item.angle) * (ringRadius + 1.15), Math.sin(item.angle) * (ringRadius + 1.15), 0);
-        const s = projectToScreen(p);
+        const s = projectToScreen(new THREE.Vector3(Math.cos(item.angle) * (ringRadius + 1.15), Math.sin(item.angle) * (ringRadius + 1.15), 0));
         item.el.style.display = s.visible ? 'block' : 'none';
-        item.el.style.left = `${s.x}px`;
-        item.el.style.top = `${s.y}px`;
+        item.el.style.left = `${s.x}px`; item.el.style.top = `${s.y}px`;
       });
-
       PLANETS.forEach(p => {
         const obj = planetObjects[p.id];
-        const pos = obj.mesh.position.clone();
-        pos.y += 0.65;
+        const pos = obj.mesh.position.clone(); pos.y += 0.6;
         const s = projectToScreen(pos);
         obj.label.style.display = s.visible ? 'block' : 'none';
-        obj.label.style.left = `${s.x}px`;
-        obj.label.style.top = `${s.y}px`;
+        obj.label.style.left = `${s.x}px`; obj.label.style.top = `${s.y}px`;
       });
     }
 
-    // =========================================================
-    // 5. EVENT LISTENERS
-    // =========================================================
-    document.querySelectorAll('.lang-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentLang = btn.dataset.lang;
-        updateLanguageUI();
-      });
-    });
-
+    document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => { currentLang = btn.dataset.lang; updateLanguageUI(); }));
     document.getElementById('play-btn').addEventListener('click', () => {
       isPlaying = !isPlaying;
       document.getElementById('play-icon').classList.toggle('hidden', isPlaying);
       document.getElementById('pause-icon').classList.toggle('hidden', !isPlaying);
     });
-
-    document.getElementById('day-slider').addEventListener('input', e => {
-      currentDay = parseFloat(e.target.value);
-      updateSceneState();
-    });
-
+    document.getElementById('day-slider').addEventListener('input', e => { currentDay = parseFloat(e.target.value); updateSceneState(); });
     function changeYear(newYear) {
       currentYear = Math.max(1900, Math.min(2100, newYear));
       document.getElementById('year-input').value = currentYear;
+      renderMonthTicks();
       rebuildYearRibbons();
       updateSceneState();
     }
-
     document.getElementById('year-prev').addEventListener('click', () => changeYear(currentYear - 1));
     document.getElementById('year-next').addEventListener('click', () => changeYear(currentYear + 1));
     document.getElementById('year-input').addEventListener('change', e => changeYear(parseInt(e.target.value, 10) || 2027));
-
-    document.getElementById('ayanamsa-select').addEventListener('change', e => {
-      currentAyanamsaKey = e.target.value;
-      rebuildYearRibbons();
-      updateSceneState();
-    });
-
-    document.getElementById('speed-btn').addEventListener('click', e => {
-      speedIdx = (speedIdx + 1) % speeds.length;
-      speedMultiplier = speeds[speedIdx];
-      e.target.textContent = `${speedMultiplier}x`;
-    });
-
-    document.getElementById('zoom-in-btn').addEventListener('click', () => {
-      targetSpherical.radius = Math.max(10, targetSpherical.radius - 3);
-    });
-    document.getElementById('zoom-out-btn').addEventListener('click', () => {
-      targetSpherical.radius = Math.min(60, targetSpherical.radius + 3);
-    });
-
-    document.getElementById('view-3d-btn').addEventListener('click', () => {
-      targetSpherical = { radius: 28, theta: 0.55, phi: 1.15 };
-    });
-    document.getElementById('view-wheel-btn').addEventListener('click', () => {
-      targetSpherical = { radius: 28, theta: 0.0, phi: Math.PI / 2 };
-    });
-    document.getElementById('view-side-btn').addEventListener('click', () => {
-      targetSpherical = { radius: 32, theta: Math.PI / 2, phi: Math.PI / 2 };
-    });
-
+    document.getElementById('ayanamsa-select').addEventListener('change', e => { currentAyanamsaKey = e.target.value; rebuildYearRibbons(); updateSceneState(); });
+    document.getElementById('speed-btn').addEventListener('click', e => { speedIdx = (speedIdx + 1) % speeds.length; speedMultiplier = speeds[speedIdx]; e.target.textContent = `${speedMultiplier}x`; });
+    document.getElementById('zoom-in-btn').addEventListener('click', () => { targetSpherical.radius = Math.max(10, targetSpherical.radius - 3); });
+    document.getElementById('zoom-out-btn').addEventListener('click', () => { targetSpherical.radius = Math.min(60, targetSpherical.radius + 3); });
+    document.getElementById('view-3d-btn').addEventListener('click', () => { targetSpherical = { radius: 28, theta: 0.55, phi: 1.15 }; });
+    document.getElementById('view-wheel-btn').addEventListener('click', () => { targetSpherical = { radius: 28, theta: 0.0, phi: Math.PI / 2 }; });
+    document.getElementById('view-side-btn').addEventListener('click', () => { targetSpherical = { radius: 32, theta: Math.PI / 2, phi: Math.PI / 2 }; });
     document.getElementById('toggle-aspects-btn').addEventListener('click', e => {
       showAspects = !showAspects;
-      e.target.className = showAspects
-        ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 font-medium whitespace-nowrap transition'
-        : 'px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-400 border border-white/10 font-medium whitespace-nowrap transition';
+      e.target.className = showAspects ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 font-medium whitespace-nowrap transition' : 'px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-400 border border-white/10 font-medium whitespace-nowrap transition';
       updateSceneState();
     });
-
     document.getElementById('toggle-ribbons-btn').addEventListener('click', e => {
       showRibbons = !showRibbons;
-      e.target.className = showRibbons
-        ? 'px-2.5 py-1.5 rounded-xl bg-purple-500/25 text-purple-200 border border-purple-400/40 font-medium whitespace-nowrap transition'
-        : 'px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-400 border border-white/10 font-medium whitespace-nowrap transition';
+      e.target.className = showRibbons ? 'px-2.5 py-1.5 rounded-xl bg-purple-500/25 text-purple-200 border border-purple-400/40 font-medium whitespace-nowrap transition' : 'px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-400 border border-white/10 font-medium whitespace-nowrap transition';
       rebuildYearRibbons();
     });
 
     const modal = document.getElementById('info-modal');
-    document.getElementById('ayanamsa-info-btn').addEventListener('click', () => {
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    });
-    ['close-modal-btn', 'modal-ok-btn'].forEach(id => {
-      document.getElementById(id).addEventListener('click', () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      });
-    });
+    document.getElementById('ayanamsa-info-btn').addEventListener('click', () => { modal.classList.remove('hidden'); modal.classList.add('flex'); });
+    ['close-modal-btn', 'modal-ok-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { modal.classList.add('hidden'); modal.classList.remove('flex'); }));
 
     const aspectsModal = document.getElementById('aspects-modal');
-    document.getElementById('aspect-count-badge').addEventListener('click', () => {
-      renderAspectsModal();
-      aspectsModal.classList.remove('hidden');
-      aspectsModal.classList.add('flex');
-    });
-    ['close-aspects-modal-btn', 'aspects-modal-ok-btn'].forEach(id => {
-      document.getElementById(id).addEventListener('click', () => {
-        aspectsModal.classList.add('hidden');
-        aspectsModal.classList.remove('flex');
-      });
-    });
-    aspectsModal.addEventListener('click', e => {
-      if (e.target === aspectsModal) {
-        aspectsModal.classList.add('hidden');
-        aspectsModal.classList.remove('flex');
-      }
-    });
+    document.getElementById('aspect-count-badge').addEventListener('click', () => { renderAspectsModal(); aspectsModal.classList.remove('hidden'); aspectsModal.classList.add('flex'); });
+    ['close-aspects-modal-btn', 'aspects-modal-ok-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { aspectsModal.classList.add('hidden'); aspectsModal.classList.remove('flex'); }));
+    aspectsModal.addEventListener('click', e => { if (e.target === aspectsModal) { aspectsModal.classList.add('hidden'); aspectsModal.classList.remove('flex'); } });
 
-    // =========================================================
-    // 6. MAIN LOOP
-    // =========================================================
     let lastTime = performance.now();
     function animate(now) {
       requestAnimationFrame(animate);
-      const dt = (now - lastTime) / 1000;
-      lastTime = now;
-
+      const dt = (now - lastTime) / 1000; lastTime = now;
       if (isPlaying) {
         currentDay += dt * 8 * speedMultiplier;
-        const maxDays = getMaxDays(currentYear);
-        if (currentDay >= maxDays) {
-          currentDay = 0;
-        }
+        if (currentDay >= getMaxDays(currentYear)) currentDay = 0;
         updateSceneState();
       }
-
       updateCameraPosition();
       renderer.render(scene, camera);
       updateLabels();
     }
 
-    // Boot
+    renderMonthTicks();
     rebuildYearRibbons();
     updateLanguageUI();
     requestAnimationFrame(animate);
