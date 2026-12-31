@@ -100,7 +100,7 @@
   <div class="glass-panel fixed top-4 right-4 z-20 rounded-2xl p-4 w-80 max-w-[calc(100vw-2rem)] max-h-[60vh] flex flex-col">
     <div class="flex items-center justify-between mb-2.5 shrink-0">
       <h2 id="lbl-positions" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Planet Positions</h2>
-      <span id="aspect-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 font-medium">0 aspects</span>
+      <button id="aspect-count-badge" type="button" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/30 hover:border-sky-300/60 font-medium cursor-pointer transition">0 aspects</button>
     </div>
     <div id="planets-list" class="thin-scroll overflow-y-auto space-y-2 pr-1 text-xs"></div>
   </div>
@@ -183,6 +183,20 @@
     </div>
   </div>
 
+  <!-- Active Aspects Details Modal -->
+  <div id="aspects-modal" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl p-5 max-w-lg w-full max-h-[80vh] flex flex-col space-y-3">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 id="aspects-modal-title" class="text-sm font-semibold text-white">Active Aspects</h3>
+        <button id="close-aspects-modal-btn" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+      <div id="aspects-modal-list" class="thin-scroll overflow-y-auto space-y-2 pr-1 text-xs flex-1"></div>
+      <div class="flex justify-end shrink-0 pt-2 border-t border-white/10">
+        <button id="aspects-modal-ok-btn" class="px-3 py-1.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/40 text-sky-200 border border-sky-400/40 text-xs font-medium">OK</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================
     // 1. TRANSLATIONS (EN & DE only)
@@ -204,6 +218,23 @@
         donate: 'Donate',
         aspectWord: 'aspect',
         aspectsWord: 'aspects',
+        aspectsModalTitle: 'Active Aspects',
+        noAspectsText: 'No major aspects are active on this date.',
+        orbLabel: 'orb',
+        aspectNames: {
+          Conjunction: 'Conjunction',
+          Sextile: 'Sextile',
+          Square: 'Square',
+          Trine: 'Trine',
+          Opposition: 'Opposition'
+        },
+        aspectMeanings: {
+          Conjunction: 'Unified focus and amplified energy between the two planets.',
+          Sextile: 'Constructive opportunity, flow of ideas and gentle cooperation.',
+          Square: 'Dynamic tension that calls for action, adjustment and growth.',
+          Trine: 'Natural harmony, ease of expression and supportive momentum.',
+          Opposition: 'Polarization and awareness through contrast, balance and relationships.'
+        },
         modalTitle: 'About Sidereal Ayanamsa',
         modalBody: 'Ayanamsa is the angular difference between the tropical (seasonal) zodiac and the sidereal (fixed-star) zodiac caused by the precession of the equinoxes (~50.29" per year). Choose between Lahiri (Chitrapaksha), Raman, Krishnamurti (KP), Fagan-Bradley, or Fixed Babylonian (Aldebaran = 15° Taurus).',
         months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
@@ -248,6 +279,23 @@
         donate: 'Spenden',
         aspectWord: 'Aspekt',
         aspectsWord: 'Aspekte',
+        aspectsModalTitle: 'Aktive Aspekte',
+        noAspectsText: 'An diesem Datum sind keine Hauptaspekte aktiv.',
+        orbLabel: 'Orbis',
+        aspectNames: {
+          Conjunction: 'Konjunktion',
+          Sextile: 'Sextil',
+          Square: 'Quadrat',
+          Trine: 'Trigon',
+          Opposition: 'Opposition'
+        },
+        aspectMeanings: {
+          Conjunction: 'Gebündelter Fokus und verstärkte Energie zwischen beiden Planeten.',
+          Sextile: 'Konstruktive Chance, Ideenfluss und harmonische Zusammenarbeit.',
+          Square: 'Dynamische Spannung, die zu Handlung, Anpassung und Wachstum anregt.',
+          Trine: 'Natürliche Harmonie, leichter Ausdruck und unterstützender Rückenwind.',
+          Opposition: 'Polarisierung und Bewusstsein durch Kontrast, Balance und Begegnung.'
+        },
         modalTitle: 'Über das siderische Ayanamsa',
         modalBody: 'Das Ayanamsa ist der Winkelunterschied zwischen dem tropischen (jahreszeitlichen) und dem siderischen (Fixstern-)Tierkreis aufgrund der Präzession der Tagundnachtgleichen (~50,29" pro Jahr). Wählen Sie zwischen Lahiri (Chitrapaksha), Raman, Krishnamurti (KP), Fagan-Bradley oder Fixed Babylonian (Aldebaran = 15° Stier).',
         months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
@@ -309,7 +357,7 @@
     let speedMultiplier = 1;
     let showAspects = true;
     let showRibbons = true;
-
+    let activeAspectsList = [];
     const speeds = [1, 2, 5, 10];
     let speedIdx = 0;
 
@@ -540,7 +588,7 @@
       document.getElementById('support-btn').title = t.donate;
       document.getElementById('modal-title').textContent = t.modalTitle;
       document.getElementById('modal-body').textContent = t.modalBody;
-
+      document.getElementById('aspects-modal-title').textContent = t.aspectsModalTitle;
       document.querySelectorAll('.lang-btn').forEach(btn => {
         const active = btn.dataset.lang === currentLang;
         btn.className = active
@@ -614,6 +662,7 @@
       }
 
       let aspectCount = 0;
+      activeAspectsList = [];
       for (let i = 0; i < PLANETS.length; i++) {
         for (let j = i + 1; j < PLANETS.length; j++) {
           const p1 = PLANETS[i];
@@ -622,8 +671,16 @@
           if (diff > 180) diff = 360 - diff;
 
           for (const asp of ASPECT_DEFS) {
-            if (Math.abs(diff - asp.angle) <= asp.orb) {
+            const orb = Math.abs(diff - asp.angle);
+            if (orb <= asp.orb) {
               aspectCount++;
+              activeAspectsList.push({
+                p1,
+                p2,
+                asp,
+                exactAngle: diff,
+                orb
+              });
               if (showAspects) {
                 const pos1 = planetObjects[p1.id].mesh.position;
                 const pos2 = planetObjects[p2.id].mesh.position;
@@ -637,7 +694,41 @@
         }
       }
 
+      activeAspectsList.sort((a, b) => a.orb - b.orb);
       document.getElementById('aspect-count-badge').textContent = `${aspectCount} ${aspectCount === 1 ? t.aspectWord : t.aspectsWord}`;
+      if (!document.getElementById('aspects-modal').classList.contains('hidden')) {
+        renderAspectsModal();
+      }
+    }
+
+    function renderAspectsModal() {
+      const t = I18N[currentLang];
+      const listEl = document.getElementById('aspects-modal-list');
+      if (!activeAspectsList.length) {
+        listEl.innerHTML = `<div class="p-3 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-center">${t.noAspectsText}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = activeAspectsList.map(item => {
+        const hex = '#' + item.asp.color.toString(16).padStart(6, '0');
+        const p1Name = t.planets[item.p1.id].name;
+        const p2Name = t.planets[item.p2.id].name;
+        const aspName = t.aspectNames[item.asp.name] || item.asp.name;
+        const aspMeaning = t.aspectMeanings[item.asp.name] || '';
+        return `
+          <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-semibold text-white flex items-center gap-1.5">
+                <span style="color:${item.p1.color}">${item.p1.glyph} ${p1Name}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold" style="background:${hex}22; color:${hex}; border:1px solid ${hex}55">${aspName} (${item.asp.angle}°)</span>
+                <span style="color:${item.p2.color}">${item.p2.glyph} ${p2Name}</span>
+              </div>
+              <span class="text-[11px] text-slate-400 whitespace-nowrap">${t.orbLabel}: ${item.orb.toFixed(1)}°</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-snug">${aspMeaning}</p>
+          </div>
+        `;
+      }).join('');
     }
 
     function projectToScreen(vec3) {
@@ -758,10 +849,23 @@
       });
     });
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+    const aspectsModal = document.getElementById('aspects-modal');
+    document.getElementById('aspect-count-badge').addEventListener('click', () => {
+      renderAspectsModal();
+      aspectsModal.classList.remove('hidden');
+      aspectsModal.classList.add('flex');
+    });
+    ['close-aspects-modal-btn', 'aspects-modal-ok-btn'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => {
+        aspectsModal.classList.add('hidden');
+        aspectsModal.classList.remove('flex');
+      });
+    });
+    aspectsModal.addEventListener('click', e => {
+      if (e.target === aspectsModal) {
+        aspectsModal.classList.add('hidden');
+        aspectsModal.classList.remove('flex');
+      }
     });
 
     // =========================================================
