@@ -315,7 +315,10 @@
       </div>
       <p id="pro-modal-desc" class="text-xs text-slate-400 leading-relaxed shrink-0">Pay once and keep it forever. Free modules are already active.</p>
       <div id="pro-modules-list" class="thin-scroll overflow-y-auto space-y-2 pr-1 flex-1"></div>
-      <div id="pro-modal-note" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs shrink-0"></div>
+      <div id="pro-modal-note" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs shrink-0 space-y-2">
+        <div id="pro-modal-note-text"></div>
+        <a id="pro-stripe-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs transition"></a>
+      </div>
       <div class="flex items-center justify-between gap-2 shrink-0 pt-2 border-t border-white/10">
         <span id="pro-modal-hint" class="text-[11px] text-slate-400">One-time purchase • €2.99 – €4.99 per module</span>
         <button id="pro-modal-ok-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/40 text-xs font-medium">OK</button>
@@ -367,19 +370,20 @@
         proDesc: 'Pay once and keep it forever. Free modules are already active.',
         proHint: 'One-time purchase • €2.99 – €4.99 per module',
         proFree: 'Included',
-        proLockedMsg: 'Stripe Payment Link for "{name}" ({price}) can be connected here for one-time unlock.',
+        proLockedMsg: 'One-time unlock for "{name}" ({price}). No monthly subscription.',
+        proStripeCta: 'Pay once with Stripe',
         proModules: [
           { id: 'vara', name: 'Days of week & Tithi energy', price: null, free: true },
           { id: 'aspects', name: 'Lunar aspects with planets', price: null, free: true },
-          { id: 'meditations', name: 'Recommended meditations by lunar calendar', price: '€2.99' },
-          { id: 'dreams', name: 'Lunar calendar of dreams', price: '€2.99' },
-          { id: 'voc', name: 'Moon void of course', price: '€3.99' },
-          { id: 'nutrition', name: 'Nutrition & fasting guidance', price: '€3.99' },
-          { id: 'beauty', name: 'Beauty & self-care advice', price: '€2.99' },
-          { id: 'relationships', name: 'Relationships & communication', price: '€3.99' },
-          { id: 'business', name: 'Business & financial timing', price: '€4.99' },
-          { id: 'gardening', name: 'Gardening & housework calendar', price: '€2.99' },
-          { id: 'horoscope', name: 'Personal lunar horoscope', price: '€4.99' }
+          { id: 'meditations', name: 'Recommended meditations by lunar calendar', price: '€2.99', stripeUrl: 'https://buy.stripe.com/fZu5kwaR8dyWgcG6qn4F201' },
+          { id: 'dreams', name: 'Lunar calendar of dreams', price: '€2.99', stripeUrl: 'https://buy.stripe.com/00w7sEbVc9iG0dI4if4F202' },
+          { id: 'voc', name: 'Moon void of course', price: '€3.99', stripeUrl: 'https://buy.stripe.com/4gMaEQgbscuS9OiaGD4F203' },
+          { id: 'nutrition', name: 'Nutrition & fasting guidance', price: '€3.99', stripeUrl: 'https://buy.stripe.com/4gM28k4sK52q6C64if4F204' },
+          { id: 'beauty', name: 'Beauty & self-care advice', price: '€2.99', stripeUrl: 'https://buy.stripe.com/6oUdR20cu52q8KeaGD4F205' },
+          { id: 'relationships', name: 'Relationships & communication', price: '€3.99', stripeUrl: 'https://buy.stripe.com/5kQbIUaR8amK7GaeWT4F206' },
+          { id: 'business', name: 'Business & financial timing', price: '€4.99', stripeUrl: 'https://buy.stripe.com/4gM8wIaR88eC6C6eWT4F207' },
+          { id: 'gardening', name: 'Gardening & housework calendar', price: '€2.99', stripeUrl: 'https://buy.stripe.com/aFa7sE0cu9iG7Ga4if4F208' },
+          { id: 'horoscope', name: 'Personal lunar horoscope', price: '€4.99', stripeUrl: 'https://buy.stripe.com/9B628k4sK52qaSmaGD4F209' }
         ],
         tithiMeanings: [
           'Fresh starts, setting intentions and quiet planning.',
@@ -449,19 +453,20 @@
         proDesc: 'Einmal bezahlen und dauerhaft nutzen. Kostenlose Module sind bereits aktiv.',
         proHint: 'Einmaliger Kauf • €2,99 – €4,99 pro Modul',
         proFree: 'Inklusive',
-        proLockedMsg: 'Hier wird der Stripe Payment Link für „{name}“ ({price}) zur einmaligen Freischaltung hinterlegt.',
+        proLockedMsg: 'Einmalige Freischaltung für „{name}“ ({price}). Kein Monatsabo.',
+        proStripeCta: 'Einmalig mit Stripe zahlen',
         proModules: [
           { id: 'vara', name: 'Wochentage & Tithi-Energie', price: null, free: true },
           { id: 'aspects', name: 'Mond-Aspekte zu Planeten', price: null, free: true },
-          { id: 'meditations', name: 'Empfohlene Meditationen nach Mondkalender', price: '€2,99' },
-          { id: 'dreams', name: 'Mondkalender der Träume', price: '€2,99' },
-          { id: 'voc', name: 'Mond im Leerlauf (Void of Course)', price: '€3,99' },
-          { id: 'nutrition', name: 'Ernährung & Fastenhinweise', price: '€3,99' },
-          { id: 'beauty', name: 'Schönheit & Pflege-Tipps', price: '€2,99' },
-          { id: 'relationships', name: 'Beziehungen & Kommunikation', price: '€3,99' },
-          { id: 'business', name: 'Business & Finanzen Timing', price: '€4,99' },
-          { id: 'gardening', name: 'Garten & Haushalt Kalender', price: '€2,99' },
-          { id: 'horoscope', name: 'Persönliches Mondhoroskop', price: '€4,99' }
+          { id: 'meditations', name: 'Empfohlene Meditationen nach Mondkalender', price: '€2,99', stripeUrl: 'https://buy.stripe.com/fZu5kwaR8dyWgcG6qn4F201' },
+          { id: 'dreams', name: 'Mondkalender der Träume', price: '€2,99', stripeUrl: 'https://buy.stripe.com/00w7sEbVc9iG0dI4if4F202' },
+          { id: 'voc', name: 'Mond im Leerlauf (Void of Course)', price: '€3,99', stripeUrl: 'https://buy.stripe.com/4gMaEQgbscuS9OiaGD4F203' },
+          { id: 'nutrition', name: 'Ernährung & Fastenhinweise', price: '€3,99', stripeUrl: 'https://buy.stripe.com/4gM28k4sK52q6C64if4F204' },
+          { id: 'beauty', name: 'Schönheit & Pflege-Tipps', price: '€2,99', stripeUrl: 'https://buy.stripe.com/6oUdR20cu52q8KeaGD4F205' },
+          { id: 'relationships', name: 'Beziehungen & Kommunikation', price: '€3,99', stripeUrl: 'https://buy.stripe.com/5kQbIUaR8amK7GaeWT4F206' },
+          { id: 'business', name: 'Business & Finanzen Timing', price: '€4,99', stripeUrl: 'https://buy.stripe.com/4gM8wIaR88eC6C6eWT4F207' },
+          { id: 'gardening', name: 'Garten & Haushalt Kalender', price: '€2,99', stripeUrl: 'https://buy.stripe.com/aFa7sE0cu9iG7Ga4if4F208' },
+          { id: 'horoscope', name: 'Persönliches Mondhoroskop', price: '€4,99', stripeUrl: 'https://buy.stripe.com/9B628k4sK52qaSmaGD4F209' }
         ],
         tithiMeanings: [
           'Neuanfang, Absichten setzen und ruhige Planung.',
@@ -1027,6 +1032,8 @@
       document.getElementById('pro-modal-hint').textContent = t.proHint;
       const listEl = document.getElementById('pro-modules-list');
       const noteEl = document.getElementById('pro-modal-note');
+      const noteTextEl = document.getElementById('pro-modal-note-text');
+      const stripeLinkEl = document.getElementById('pro-stripe-link');
       listEl.innerHTML = '';
       noteEl.classList.add('hidden');
 
@@ -1047,7 +1054,9 @@
 
         if (!mod.free) {
           row.addEventListener('click', () => {
-            noteEl.textContent = t.proLockedMsg.replace('{name}', mod.name).replace('{price}', mod.price);
+            noteTextEl.textContent = t.proLockedMsg.replace('{name}', mod.name).replace('{price}', mod.price);
+            stripeLinkEl.href = mod.stripeUrl || '#';
+            stripeLinkEl.textContent = `${t.proStripeCta} (${mod.price}) ↗`;
             noteEl.classList.remove('hidden');
           });
         }
