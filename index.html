@@ -142,65 +142,79 @@
   </div>
 
   <!-- Top-right planets panel -->
-  <div class="glass-panel fixed top-4 right-4 z-20 rounded-2xl p-4 w-80 max-w-[calc(100vw-2rem)] max-h-[72vh] flex flex-col">
-    <div class="flex items-center justify-between mb-2.5 shrink-0">
-      <h2 id="lbl-positions" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Planet Positions</h2>
-      <button id="aspect-count-badge" type="button" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/30 hover:border-sky-300/60 font-medium cursor-pointer transition">0 aspects</button>
+  <div class="fixed top-4 right-4 z-20 flex flex-col gap-3 w-80 max-w-[calc(100vw-2rem)]">
+    <div class="glass-panel rounded-2xl p-4 w-full max-h-[52vh] flex flex-col">
+      <div class="flex items-center justify-between mb-2.5 shrink-0">
+        <h2 id="lbl-positions" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Planet Positions</h2>
+        <button id="aspect-count-badge" type="button" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/30 hover:border-sky-300/60 font-medium cursor-pointer transition">0 aspects</button>
+      </div>
+      <div id="planets-list" class="thin-scroll overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
     </div>
-    <div id="planets-list" class="thin-scroll overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
+
+    <!-- Daily Guidance / Focus & Caution card (Green zone) -->
+    <div id="daily-guidance-card" class="glass-panel rounded-2xl p-4 w-full space-y-2.5 hidden sm:block">
+      <div class="flex items-center justify-between gap-2">
+        <span id="lbl-daily-guidance" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Daily Guidance</span>
+        <span id="guidance-moon-sign" class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/30 font-medium">☽ —</span>
+      </div>
+      <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 space-y-0.5">
+        <div id="lbl-favorable" class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">Favorable</div>
+        <p id="guidance-favorable" class="text-[11px] text-slate-200 leading-snug">—</p>
+      </div>
+      <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/25 space-y-0.5">
+        <div id="lbl-caution" class="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Be mindful</div>
+        <p id="guidance-caution" class="text-[11px] text-slate-200 leading-snug">—</p>
+      </div>
+    </div>
   </div>
 
   <!-- Bottom Control Bar -->
-  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1.5rem)] max-w-7xl">
-    <div class="glass-panel rounded-2xl p-3 space-y-2.5">
-      <!-- Timeline Slider -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-2rem)] max-w-5xl">
+    <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2">
+      <!-- Top row: Play button + Slider & Roman month ticks -->
       <div class="flex items-center gap-3">
-        <button id="play-btn" class="w-9 h-9 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold flex items-center justify-center shadow-[0_0_16px_rgba(56,189,248,0.5)] transition shrink-0" title="Play / Pause">
-          <svg id="play-icon" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="pause-icon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        <button id="play-btn" type="button" class="w-10 h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center justify-center shrink-0 transition shadow-[0_0_15px_rgba(56,189,248,0.4)]">
+          <svg id="play-icon" class="w-5 h-5 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pause-icon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
-        <div class="flex-1 flex flex-col gap-1 min-w-0">
+        <div class="flex-1 flex flex-col justify-center min-w-0">
           <input id="day-slider" type="range" min="0" max="364" step="0.1" value="0" class="w-full" />
-          <div id="month-ticks" class="month-ticks"></div>
+          <div id="month-ticks" class="month-ticks mt-1"></div>
         </div>
       </div>
 
-      <!-- Controls Row -->
-      <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap lg:flex-nowrap items-center gap-2">
-          <div class="flex items-center gap-1">
-            <span id="lbl-year" class="text-slate-400 whitespace-nowrap">Year:</span>
-            <button id="year-prev" class="px-1.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 transition">&lt;</button>
-            <input id="year-input" type="number" value="2027" min="1900" max="2100" class="w-16 text-center bg-white/5 border border-white/10 rounded-lg py-1 text-white focus:outline-none focus:border-sky-400" />
-            <button id="year-next" class="px-1.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 transition">&gt;</button>
+      <!-- Bottom row: Year, System, Speed, Zoom, Views, Toggles, Donate -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-white/10">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="lbl-year" class="text-slate-400">Year:</span>
+          <div class="flex items-center bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+            <button id="year-prev" type="button" class="px-2 py-1 hover:bg-white/10 text-slate-300">&lt;</button>
+            <input id="year-input" type="number" min="1900" max="2100" value="2027" class="w-14 bg-transparent text-center text-white font-medium outline-none" />
+            <button id="year-next" type="button" class="px-2 py-1 hover:bg-white/10 text-slate-300">&gt;</button>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            <span id="lbl-system" class="text-slate-400 whitespace-nowrap">System:</span>
-            <select id="ayanamsa-select" class="bg-slate-900/90 border border-white/15 rounded-lg px-2 py-1 text-sky-200 focus:outline-none focus:border-sky-400">
-              <option value="lahiri">Lahiri (Chitrapaksha)</option>
-              <option value="raman">Raman</option>
-              <option value="kp">Krishnamurti (KP)</option>
-              <option value="fagan">Fagan-Bradley</option>
-              <option value="babylonian">Fixed Babylonian</option>
-            </select>
-            <button id="ayanamsa-info-btn" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 font-semibold flex items-center justify-center transition" title="About Ayanamsa">?</button>
-          </div>
-
-          <button id="speed-btn" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 font-medium whitespace-nowrap transition">1x</button>
+          <span id="lbl-system" class="text-slate-400 ml-1">System:</span>
+          <select id="ayanamsa-select" class="bg-slate-900/90 border border-white/15 rounded-xl px-2.5 py-1 text-slate-200 outline-none cursor-pointer">
+            <option value="lahiri">Lahiri (Chitrapaksha)</option>
+            <option value="raman">Raman</option>
+            <option value="kp">Krishnamurti (KP)</option>
+            <option value="fagan">Fagan-Bradley</option>
+            <option value="babylonian">Fixed Babylonian</option>
+          </select>
+          <button id="ayanamsa-info-btn" type="button" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 flex items-center justify-center font-semibold">?</button>
+          <button id="speed-btn" type="button" class="px-2 py-1 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 font-medium">1x</button>
         </div>
 
-        <div class="flex flex-wrap lg:flex-nowrap items-center gap-1.5">
-          <button id="zoom-in-btn" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 font-bold flex items-center justify-center transition" title="Zoom in">+</button>
-          <button id="zoom-out-btn" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 font-bold flex items-center justify-center transition" title="Zoom out">−</button>
-          <button id="view-3d-btn" class="px-2.5 py-1.5 rounded-xl bg-sky-500/25 text-sky-200 border border-sky-400/40 font-medium whitespace-nowrap transition">3D Perspective</button>
-          <button id="view-wheel-btn" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium whitespace-nowrap transition">Wheel</button>
-          <button id="view-side-btn" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium whitespace-nowrap transition">Side</button>
-          <button id="toggle-aspects-btn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 font-medium whitespace-nowrap transition">Aspects</button>
-          <button id="toggle-ribbons-btn" class="px-2.5 py-1.5 rounded-xl bg-purple-500/25 text-purple-200 border border-purple-400/40 font-medium whitespace-nowrap transition">Trajectories</button>
-          <a id="support-btn" href="https://donate.stripe.com/8x2eV6e3kbqO4tY7ur4F200" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/30 font-medium transition flex items-center gap-1 whitespace-nowrap" title="Donate">
-            <span>♥</span>
-            <span id="support-btn-label">Donate</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="zoom-in-btn" type="button" class="w-7 h-7 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 font-bold">+</button>
+          <button id="zoom-out-btn" type="button" class="w-7 h-7 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 font-bold">-</button>
+          <button id="view-3d-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 font-medium whitespace-nowrap transition">3D Perspective</button>
+          <button id="view-wheel-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium whitespace-nowrap transition">Wheel</button>
+          <button id="view-side-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium whitespace-nowrap transition">Side</button>
+          <button id="toggle-aspects-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 font-medium whitespace-nowrap transition">Aspects</button>
+          <button id="toggle-ribbons-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-purple-500/25 text-purple-200 border border-purple-400/40 font-medium whitespace-nowrap transition">Trajectories</button>
+          <a id="support-btn" href="https://donate.stripe.com/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 font-medium whitespace-nowrap flex items-center gap-1 transition">
+            <span>♥</span><span id="support-btn-label">Donate</span>
           </a>
         </div>
       </div>
@@ -250,6 +264,29 @@
         paranaBadge: '◈ Stop Ekadashi fasting (Parana / Dwadashi)',
         purnimaBadge: '○ Purnima — Full Moon',
         amavasyaBadge: '● Amavasya — New Moon',
+        dailyGuidance: 'Daily Guidance',
+        favorableLabel: 'Favorable',
+        cautionLabel: 'Be mindful',
+        weekdayFavorable: [
+          'Leadership, visibility, creative work and clarifying long-term goals.',
+          'Rest, emotional care, intuition, home matters and gentle reflection.',
+          'Physical energy, courage, decisive action and tackling difficult tasks.',
+          'Learning, writing, negotiations, planning and intellectual exchange.',
+          'Teaching, spiritual practice, study, big-picture planning and generosity.',
+          'Art, beauty, relationships, harmony, pleasure and creative collaboration.',
+          'Discipline, organization, patience, grounding routines and long-term work.'
+        ],
+        weekdayCaution: [
+          'Avoid ego clashes and forcing outcomes too aggressively.',
+          'Be careful with mood swings, overthinking and impulsive emotional reactions.',
+          'Avoid anger, impatience and unnecessary arguments or haste.',
+          'Watch out for scattered focus, gossip or rushing details.',
+          'Avoid overcommitting or ignoring practical limitations.',
+          'Be mindful of overindulgence or avoiding honest conversations.',
+          'Watch out for rigidity, pessimism or being overly critical.'
+        ],
+        aspectCautionSquare: 'Tense square/opposition aspects are active — pause before reacting impulsively.',
+        aspectFavorableTrine: 'Supportive trine/sextile aspects help ideas and cooperation flow smoothly.',
         weekdays: [
           { title: 'Sunday — Day of the Sun', sub: 'Ravivara • Vitality & clarity', glyph: '☉', color: '#facc15' },
           { title: 'Monday — Day of the Moon', sub: 'Somavara • Emotions & intuition', glyph: '☽', color: '#e2e8f0' },
@@ -308,6 +345,29 @@
         paranaBadge: '◈ Ekadashi-Fasten beenden (Parana / Dwadashi)',
         purnimaBadge: '○ Purnima — Vollmond',
         amavasyaBadge: '● Amavasya — Neumond',
+        dailyGuidance: 'Tagesimpuls',
+        favorableLabel: 'Günstig für',
+        cautionLabel: 'Achtsamkeit',
+        weekdayFavorable: [
+          'Führung, Sichtbarkeit, kreative Arbeit und klare Zukunftsziele.',
+          'Ruhe, emotionale Pflege, Intuition, Zuhause und sanfte Reflexion.',
+          'Körperliche Energie, Mut, entschlossenes Handeln und schwierige Aufgaben.',
+          'Lernen, Schreiben, Gespräche, Planung und geistiger Austausch.',
+          'Weisheit, Studium, spirituelle Praxis, Weitblick und Großzügigkeit.',
+          'Kunst, Schönheit, Beziehungen, Harmonie und kreative Zusammenarbeit.',
+          'Disziplin, Ordnung, Geduld, Erdung und langfristige Projekte.'
+        ],
+        weekdayCaution: [
+          'Ego-Konflikte vermeiden und Ergebnisse nicht zu stark erzwingen.',
+          'Achtsam bei Stimmungsschwankungen und impulsiven emotionalen Reaktionen.',
+          'Wut, Ungeduld und unnötige Streitigkeiten oder Hektik meiden.',
+          'Vorsicht vor Zerstreuung, Gerüchten oder flüchtigen Fehlern.',
+          'Nicht zu viel auf einmal versprechen und realistische Grenzen wahren.',
+          'Achtsam bei Übertreibung oder dem Vermeiden ehrlicher Gespräche.',
+          'Starrheit, Pessimismus oder übermäßige Kritik vermeiden.'
+        ],
+        aspectCautionSquare: 'Spannungsreiche Quadrate/Oppositionen aktiv — vor impulsiven Reaktionen kurz innehalten.',
+        aspectFavorableTrine: 'Unterstützende Trigone/Sextile fördern einen harmonischen Fluss von Ideen.',
         weekdays: [
           { title: 'Sonntag — Tag der Sonne', sub: 'Ravivara • Vitalität & Klarheit', glyph: '☉', color: '#facc15' },
           { title: 'Montag — Tag des Mondes', sub: 'Somavara • Gefühl & Intuition', glyph: '☽', color: '#e2e8f0' },
@@ -675,6 +735,29 @@
       }
     }
 
+    function updateDailyGuidancePanel(dObj, moonLon, aspectsList) {
+      const t = I18N[currentLang];
+      const weekday = dObj.getUTCDay();
+      const sInfo = degToSignInfo(moonLon);
+
+      document.getElementById('lbl-daily-guidance').textContent = t.dailyGuidance;
+      document.getElementById('lbl-favorable').textContent = t.favorableLabel;
+      document.getElementById('lbl-caution').textContent = t.cautionLabel;
+      document.getElementById('guidance-moon-sign').textContent = `☽ ${SIGN_GLYPHS[sInfo.signIdx]} ${t.signs[sInfo.signIdx]}`;
+
+      const hasHarmonic = aspectsList.some(a => a.asp.name === 'Trine' || a.asp.name === 'Sextile');
+      const hasTense = aspectsList.some(a => a.asp.name === 'Square' || a.asp.name === 'Opposition');
+
+      let favText = t.weekdayFavorable[weekday];
+      if (hasHarmonic) favText += ' ' + t.aspectFavorableTrine;
+
+      let cautText = t.weekdayCaution[weekday];
+      if (hasTense) cautText += ' ' + t.aspectCautionSquare;
+
+      document.getElementById('guidance-favorable').textContent = favText;
+      document.getElementById('guidance-caution').textContent = cautText;
+    }
+
     function updateLanguageUI() {
       const t = I18N[currentLang];
       document.documentElement.lang = currentLang;
@@ -773,6 +856,7 @@
       }
       activeAspectsList.sort((a, b) => a.orb - b.orb);
       document.getElementById('aspect-count-badge').textContent = `${aspectCount} ${aspectCount === 1 ? t.aspectWord : t.aspectsWord}`;
+      updateDailyGuidancePanel(dObj, currentLons.moon, activeAspectsList);
       if (!document.getElementById('aspects-modal').classList.contains('hidden')) renderAspectsModal();
     }
 
