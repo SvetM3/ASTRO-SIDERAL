@@ -230,7 +230,7 @@
         </div>
 
         <!-- Center: PRO Insights Button -->
-        <button id="pro-insights-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-yellow-400/20 to-amber-500/20 hover:from-amber-500/35 hover:to-yellow-400/35 border border-amber-400/45 text-amber-200 font-semibold shadow-[0_0_16px_rgba(245,158,11,0.22)] flex items-center gap-1.5 transition">
+        <button id="pro-insights-btn" type="button" class="relative z-30 cursor-pointer px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-yellow-400/20 to-amber-500/20 hover:from-amber-500/35 hover:to-yellow-400/35 border border-amber-400/45 text-amber-200 font-semibold shadow-[0_0_16px_rgba(245,158,11,0.22)] flex items-center gap-1.5 transition">
           <span class="text-amber-300 text-xs">✦</span>
           <span id="lbl-pro-insights">PRO Insights</span>
         </button>
@@ -314,6 +314,10 @@
         <span id="pro-modal-onetime-badge">One-time payment per module • No monthly subscription</span>
       </div>
       <p id="pro-modal-desc" class="text-xs text-slate-400 leading-relaxed shrink-0">Pay once and keep it forever. Free modules are already active.</p>
+      <div id="pro-modules-list" class="thin-scroll overflow-y-auto space-y-2 pr-1 flex-1"></div>
+      <div id="pro-modal-note" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs shrink-0"></div>
+      <div class="flex items-center justify-between gap-2 shrink-0 pt-2 border-t border-white/10">
+        <span id="pro-modal-hint" class="text-[11px] text-slate-400">One-time purchase • €2.99 – €4.99 per module</span>
         <button id="pro-modal-ok-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/40 text-xs font-medium">OK</button>
       </div>
     </div>
