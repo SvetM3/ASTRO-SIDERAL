@@ -319,6 +319,13 @@
         <div id="pro-modal-note-text"></div>
         <a id="pro-stripe-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs transition"></a>
       </div>
+      <div id="pro-module-viewer" class="hidden p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs shrink-0 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div id="pro-viewer-title" class="font-semibold text-sky-200"></div>
+          <button id="pro-viewer-close" type="button" class="text-[11px] text-slate-400 hover:text-white">✕</button>
+        </div>
+        <p id="pro-viewer-body" class="text-slate-200 leading-relaxed"></p>
+      </div>
       <div class="flex items-center justify-between gap-2 shrink-0 pt-2 border-t border-white/10">
         <span id="pro-modal-hint" class="text-[11px] text-slate-400">One-time purchase • €2.99 – €4.99 per module</span>
         <button id="pro-modal-ok-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/40 text-xs font-medium">OK</button>
@@ -370,8 +377,11 @@
         proDesc: 'Pay once and keep it forever. Free modules are already active.',
         proHint: 'One-time purchase • €2.99 – €4.99 per module',
         proFree: 'Included',
+        proUnlockedBadge: 'Unlocked',
+        proOpenBtn: 'Open',
         proLockedMsg: 'One-time unlock for "{name}" ({price}). No monthly subscription.',
         proStripeCta: 'Pay once with Stripe',
+        proActivatedToast: 'Unlocked: {name}',
         proModules: [
           { id: 'vara', name: 'Days of week & Tithi energy', price: null, free: true },
           { id: 'aspects', name: 'Lunar aspects with planets', price: null, free: true },
@@ -453,8 +463,11 @@
         proDesc: 'Einmal bezahlen und dauerhaft nutzen. Kostenlose Module sind bereits aktiv.',
         proHint: 'Einmaliger Kauf • €2,99 – €4,99 pro Modul',
         proFree: 'Inklusive',
+        proUnlockedBadge: 'Freigeschaltet',
+        proOpenBtn: 'Öffnen',
         proLockedMsg: 'Einmalige Freischaltung für „{name}“ ({price}). Kein Monatsabo.',
         proStripeCta: 'Einmalig mit Stripe zahlen',
+        proActivatedToast: 'Freigeschaltet: {name}',
         proModules: [
           { id: 'vara', name: 'Wochentage & Tithi-Energie', price: null, free: true },
           { id: 'aspects', name: 'Mond-Aspekte zu Planeten', price: null, free: true },
@@ -553,6 +566,90 @@
     let showRibbons = true;
     let activeAspectsList = [];
     let currentTithiIdx = 0;
+    const PRO_STORAGE_KEY = 'sidereal_pro_unlocked_v1';
+    let unlockedModules = loadUnlockedModules();
+    let latestSceneContext = { moonSign: 'Aries', tithiNum: 1, tithiName: 'Pratipada', isWaxing: true, dow: 0, aspectCount: 0 };
+
+    function loadUnlockedModules() {
+      try {
+        const raw = localStorage.getItem(PRO_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(parsed) ? parsed : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveUnlockedModules() {
+      try {
+        localStorage.setItem(PRO_STORAGE_KEY, JSON.stringify([...unlockedModules]));
+      } catch (e) {}
+    }
+
+    function applyUrlUnlockParams() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const unlockedParam = params.get('unlocked');
+        if (!unlockedParam) return null;
+        const ids = unlockedParam.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        const validIds = new Set(I18N.en.proModules.filter(m => !m.free).map(m => m.id));
+        let changed = false;
+        let lastUnlocked = null;
+        ids.forEach(id => {
+          if (id === 'all') {
+            validIds.forEach(v => { unlockedModules.add(v); changed = true; });
+            lastUnlocked = 'all';
+          } else if (validIds.has(id)) {
+            unlockedModules.add(id);
+            changed = true;
+            lastUnlocked = id;
+          }
+        });
+        if (changed) {
+          saveUnlockedModules();
+          const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
+          window.history.replaceState({}, '', cleanUrl);
+        }
+        return lastUnlocked;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function buildModuleInsight(modId, lang, ctx) {
+      const en = lang === 'en';
+      const phase = ctx.isWaxing ? (en ? 'waxing' : 'zunehmend') : (en ? 'waning' : 'abnehmend');
+      const map = {
+        meditations: en
+          ? `Tithi ${ctx.tithiNum} (${ctx.tithiName}, ${phase}) favors breathwork aligned with ${ctx.moonSign}. Spend 12–15 minutes grounding before sleep.`
+          : `Tithi ${ctx.tithiNum} (${ctx.tithiName}, ${phase}) begünstigt Atemmeditation im Zeichen ${ctx.moonSign}. 12–15 Minuten Erdung vor dem Schlaf.`,
+        dreams: en
+          ? `Moon in ${ctx.moonSign} during ${ctx.tithiName} highlights symbolic memory. Keep a notebook beside your bed and note recurring emotions on waking.`
+          : `Mond in ${ctx.moonSign} während ${ctx.tithiName} verstärkt symbolische Träume. Notiere beim Aufwachen sofort Stimmungen und Bilder.`,
+        voc: en
+          ? `Check exact local ephemeris times before signing contracts during ${ctx.tithiName}. Use quiet hours for review rather than launching new initiatives.`
+          : `Prüfe genaue lokale Zeiten vor Verträgen während ${ctx.tithiName}. Nutze ruhige Phasen eher zum Prüfen als für Neustarts.`,
+        nutrition: en
+          ? `${ctx.isWaxing ? 'Favor light, nourishing meals and hydration' : 'Favor simpler, lighter portions and digestive rest'} during ${ctx.tithiName}; observe traditional Ekadashi/Dwadashi fasting cues.`
+          : `${ctx.isWaxing ? 'Bevorzuge leichte, nahrhafte Mahlzeiten und Flüssigkeit' : 'Bevorzuge kleinere Portionen und Verdauungsruhe'} während ${ctx.tithiName}; beachte Ekadashi-/Dwadashi-Tage.`,
+        beauty: en
+          ? `With Moon in ${ctx.moonSign}, prioritize gentle skin care, masks and recovery. Avoid aggressive treatments if active aspects feel tense (${ctx.aspectCount} active).`
+          : `Bei Mond in ${ctx.moonSign} stehen sanfte Pflege, Masken und Regeneration im Fokus. Vermeide aggressive Eingriffe bei Spannung (${ctx.aspectCount} Aspekte).`,
+        relationships: en
+          ? `${ctx.tithiName} (${phase}) supports honest, calm check-ins. Listen first in ${ctx.moonSign} energy before making promises.`
+          : `${ctx.tithiName} (${phase}) unterstützt ehrliche, ruhige Gespräche. Erst zuhören bei ${ctx.moonSign}-Energie, bevor du Zusagen machst.`,
+        business: en
+          ? `${ctx.isWaxing ? 'Stronger window for pitching, outreach and building' : 'Stronger window for auditing, closing tasks and debt cleanup'} with ${ctx.aspectCount} active aspects.`
+          : `${ctx.isWaxing ? 'Stärkeres Fenster für Pitches, Akquise und Aufbau' : 'Stärkeres Fenster für Audits, Abschluss und Aufräumen'} bei ${ctx.aspectCount} aktiven Aspekten.`,
+        gardening: en
+          ? `Lunar day ${ctx.tithiNum} (${phase}) in ${ctx.moonSign}: ${ctx.isWaxing ? 'tend above-ground plants and seedlings' : 'focus on pruning, soil care and indoor tidying'}.`
+          : `Mondtag ${ctx.tithiNum} (${phase}) in ${ctx.moonSign}: ${ctx.isWaxing ? 'Pflege oberirdische Pflanzen & Setzlinge' : 'Fokus auf Schnitt, Bodenpflege & Ordnung im Haus'}.`,
+        horoscope: en
+          ? `Personal lunar summary for ${ctx.moonSign} (${ctx.tithiName}): ${ctx.aspectCount} major transits shape today's pacing—anchor one priority and protect recovery.`
+          : `Persönlicher Mond-Überblick für ${ctx.moonSign} (${ctx.tithiName}): ${ctx.aspectCount} Haupttransite prägen das Tempo—setze eine Priorität.`
+      };
+      return map[modId] || '';
+    }
 
     // Calendar helpers
     function isLeapYear(y) {
@@ -980,6 +1077,14 @@
 
       // Block 2: Daily Guidance
       const moonInfo = formatSignDeg(positions.moon, currentLang);
+      latestSceneContext = {
+        moonSign: moonInfo.signName,
+        tithiNum,
+        tithiName: TITHI_NAMES[tithiIdx],
+        isWaxing,
+        dow,
+        aspectCount: activeAspectsList.length
+      };
       document.getElementById('guidance-moon-sign').textContent = `${moonInfo.glyph} ${moonInfo.signName}`;
       const favExtra = hasHarmonious ? (currentLang === 'en' ? ' Supportive planetary aspects boost flow.' : ' Harmonische Aspekte unterstützen den Fluss.') : '';
       const mindExtra = hasTense ? (currentLang === 'en' ? ' Tense aspects call for extra patience.' : ' Spannungsaspekte erfordern extra Geduld.') : '';
@@ -1034,32 +1139,50 @@
       const noteEl = document.getElementById('pro-modal-note');
       const noteTextEl = document.getElementById('pro-modal-note-text');
       const stripeLinkEl = document.getElementById('pro-stripe-link');
+      const viewerEl = document.getElementById('pro-module-viewer');
+      const viewerTitleEl = document.getElementById('pro-viewer-title');
+      const viewerBodyEl = document.getElementById('pro-viewer-body');
       listEl.innerHTML = '';
       noteEl.classList.add('hidden');
+      viewerEl.classList.add('hidden');
 
       t.proModules.forEach(mod => {
+        const isUnlocked = mod.free || unlockedModules.has(mod.id);
         const row = document.createElement('button');
         row.type = 'button';
-        row.className = mod.free
-          ? 'w-full flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-left text-xs'
+        row.className = isUnlocked
+          ? 'w-full flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/15 border border-sky-400/25 text-left text-xs transition cursor-pointer'
           : 'w-full flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-left text-xs transition cursor-pointer';
+
+        const badgeText = mod.free ? t.proFree : (isUnlocked ? `${t.proUnlockedBadge} • ${t.proOpenBtn}` : mod.price);
+        const badgeClass = isUnlocked
+          ? 'bg-sky-500/20 text-sky-200 border border-sky-400/30'
+          : 'bg-amber-500/15 text-amber-300 border border-amber-400/30';
 
         row.innerHTML = `
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-4 h-4 rounded flex items-center justify-center shrink-0 ${mod.free ? 'bg-sky-500 text-slate-950 font-bold text-[10px]' : 'border border-slate-500 text-slate-400 text-[10px]'}">${mod.free ? '✓' : '🔒'}</span>
-            <span class="${mod.free ? 'text-white font-medium' : 'text-slate-300'} truncate">${mod.name}</span>
+            <span class="w-4 h-4 rounded flex items-center justify-center shrink-0 ${isUnlocked ? 'bg-sky-500 text-slate-950 font-bold text-[10px]' : 'border border-slate-500 text-slate-400 text-[10px]'}">${isUnlocked ? '✓' : '🔒'}</span>
+            <span class="${isUnlocked ? 'text-white font-medium' : 'text-slate-300'} truncate">${mod.name}</span>
           </div>
-          <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${mod.free ? 'bg-sky-500/20 text-sky-200' : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'}">${mod.free ? t.proFree : mod.price}</span>
+          <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${badgeClass}">${badgeText}</span>
         `;
 
-        if (!mod.free) {
-          row.addEventListener('click', () => {
+        row.addEventListener('click', () => {
+          if (isUnlocked) {
+            noteEl.classList.add('hidden');
+            viewerTitleEl.textContent = mod.name;
+            viewerBodyEl.textContent = mod.free
+              ? `${document.getElementById('day-ruler-title').textContent} — ${document.getElementById('guidance-favorable').textContent}`
+              : buildModuleInsight(mod.id, currentLang, latestSceneContext);
+            viewerEl.classList.remove('hidden');
+          } else {
+            viewerEl.classList.add('hidden');
             noteTextEl.textContent = t.proLockedMsg.replace('{name}', mod.name).replace('{price}', mod.price);
             stripeLinkEl.href = mod.stripeUrl || '#';
             stripeLinkEl.textContent = `${t.proStripeCta} (${mod.price}) ↗`;
             noteEl.classList.remove('hidden');
-          });
-        }
+          }
+        });
         listEl.appendChild(row);
       });
     }
@@ -1175,6 +1298,7 @@
 
     const proModal = document.getElementById('pro-modal');
     document.getElementById('pro-insights-btn').addEventListener('click', () => { renderProModal(); proModal.classList.remove('hidden'); proModal.classList.add('flex'); });
+    document.getElementById('pro-viewer-close').addEventListener('click', () => { document.getElementById('pro-module-viewer').classList.add('hidden'); });
     ['close-pro-modal-btn', 'pro-modal-ok-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { proModal.classList.add('hidden'); proModal.classList.remove('flex'); }));
     proModal.addEventListener('click', e => { if (e.target === proModal) { proModal.classList.add('hidden'); proModal.classList.remove('flex'); } });
 
@@ -1216,10 +1340,16 @@
     }
 
     window.onload = function () {
+      const unlockedFromUrl = applyUrlUnlockParams();
       applyLanguage('en');
       renderMonthTicks();
       rebuildRibbons();
       updateSceneState();
+      if (unlockedFromUrl) {
+        renderProModal();
+        proModal.classList.remove('hidden');
+        proModal.classList.add('flex');
+      }
       animate(performance.now());
     };
   </script>
