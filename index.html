@@ -309,11 +309,11 @@
         </div>
         <button id="close-pro-modal-btn" type="button" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center">✕</button>
       </div>
-      <p id="pro-modal-desc" class="text-xs text-slate-400 leading-relaxed shrink-0">Unlock individual modules once (no subscription). Enabled items appear in your daily panels.</p>
-      <div id="pro-modules-list" class="thin-scroll overflow-y-auto space-y-1.5 pr-1 flex-1"></div>
-      <div id="pro-modal-note" class="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-xl p-2.5 hidden"></div>
-      <div class="flex items-center justify-between gap-2 shrink-0 pt-2 border-t border-white/10">
-        <span id="pro-modal-hint" class="text-[10px] text-slate-400">One-time purchase • €2.99 – €4.99</span>
+      <div class="shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold">
+        <span>✓</span>
+        <span id="pro-modal-onetime-badge">One-time payment per module • No monthly subscription</span>
+      </div>
+      <p id="pro-modal-desc" class="text-xs text-slate-400 leading-relaxed shrink-0">Pay once and keep it forever. Free modules are already active.</p>
         <button id="pro-modal-ok-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/40 text-xs font-medium">OK</button>
       </div>
     </div>
@@ -359,7 +359,8 @@
         tithiModalIntro: 'A Tithi is a Vedic lunar day based on the angular distance between the Moon and the Sun. Every 12° of separation equals one Tithi (30 Tithis per lunar cycle: 15 waxing Shukla and 15 waning Krishna).',
         proBtn: 'PRO Insights',
         proTitle: 'Extended Information',
-        proDesc: 'Unlock individual modules once (no subscription). Free modules are already active.',
+        proOnetimeBadge: 'One-time payment per module • No monthly subscription',
+        proDesc: 'Pay once and keep it forever. Free modules are already active.',
         proHint: 'One-time purchase • €2.99 – €4.99 per module',
         proFree: 'Included',
         proLockedMsg: 'Stripe Payment Link for "{name}" ({price}) can be connected here for one-time unlock.',
@@ -440,7 +441,8 @@
         tithiModalIntro: 'Ein Tithi ist ein vedischer Mondtag, der auf dem Winkelabstand zwischen Mond und Sonne basiert. Alle 12° entsprechen einem Tithi (30 Tithis pro Mondzyklus: 15 zunehmend Shukla, 15 abnehmend Krishna).',
         proBtn: 'PRO Insights',
         proTitle: 'Erweiterte Informationen',
-        proDesc: 'Schalte einzelne Module einmalig frei (kein Abo). Kostenlose Module sind bereits aktiv.',
+        proOnetimeBadge: 'Einmalige Zahlung pro Modul • Kein Monatsabo',
+        proDesc: 'Einmal bezahlen und dauerhaft nutzen. Kostenlose Module sind bereits aktiv.',
         proHint: 'Einmaliger Kauf • €2,99 – €4,99 pro Modul',
         proFree: 'Inklusive',
         proLockedMsg: 'Hier wird der Stripe Payment Link für „{name}“ ({price}) zur einmaligen Freischaltung hinterlegt.',
@@ -1016,6 +1018,7 @@
     function renderProModal() {
       const t = I18N[currentLang];
       document.getElementById('pro-modal-title').textContent = t.proTitle;
+      document.getElementById('pro-modal-onetime-badge').textContent = t.proOnetimeBadge;
       document.getElementById('pro-modal-desc').textContent = t.proDesc;
       document.getElementById('pro-modal-hint').textContent = t.proHint;
       const listEl = document.getElementById('pro-modules-list');
