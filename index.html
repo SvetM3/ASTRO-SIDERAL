@@ -91,30 +91,53 @@
   <div id="canvas-container"></div>
   <div id="labels-layer" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
 
-  <!-- Top-left info card -->
-  <div class="glass-panel fixed top-4 left-4 z-20 rounded-2xl p-4 w-80 max-w-[calc(100vw-2rem)]">
-    <div class="flex items-center justify-between gap-2 mb-1.5">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8] shrink-0"></span>
-        <h1 id="app-title" class="text-sm font-semibold text-white truncate">Sidereal 3D Transit Visualizer</h1>
+  <!-- Top-left column: Info + Day Energy (Orange zone) -->
+  <div class="fixed top-4 left-4 z-20 flex flex-col gap-3 w-80 max-w-[calc(100vw-2rem)]">
+    <!-- Main info card -->
+    <div class="glass-panel rounded-2xl p-4 w-full">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8] shrink-0"></span>
+          <h1 id="app-title" class="text-sm font-semibold text-white truncate">Sidereal 3D Transit Visualizer</h1>
+        </div>
+        <div class="flex items-center gap-1 shrink-0" id="lang-switcher">
+          <button data-lang="en" class="lang-btn px-1.5 py-0.5 text-xs rounded-md bg-sky-500/30 text-sky-200 border border-sky-400/40 font-medium transition">EN</button>
+          <button data-lang="de" class="lang-btn px-1.5 py-0.5 text-xs rounded-md bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition">DE</button>
+        </div>
       </div>
-      <div class="flex items-center gap-1 shrink-0" id="lang-switcher">
-        <button data-lang="en" class="lang-btn px-1.5 py-0.5 text-xs rounded-md bg-sky-500/30 text-sky-200 border border-sky-400/40 font-medium transition">EN</button>
-        <button data-lang="de" class="lang-btn px-1.5 py-0.5 text-xs rounded-md bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition">DE</button>
+      <p id="app-subtitle" class="text-[11px] text-slate-400 leading-snug mb-3">
+        Ephemeris: VSOP87 / ELP2000 approximation • Sidereal Zodiac
+      </p>
+      <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10">
+        <div>
+          <div id="lbl-date" class="text-[10px] uppercase tracking-wider text-slate-400">Date</div>
+          <div id="current-date" class="text-sm font-semibold text-sky-300">1 January 2027</div>
+        </div>
+        <div>
+          <div id="lbl-ayanamsa-short" class="text-[10px] uppercase tracking-wider text-slate-400">Ayanamsa</div>
+          <div id="current-ayanamsa" class="text-sm font-semibold text-purple-300">Lahiri (24.234°)</div>
+        </div>
       </div>
     </div>
-    <p id="app-subtitle" class="text-[11px] text-slate-400 leading-snug mb-3">
-      Ephemeris: VSOP87 / ELP2000 approximation • Sidereal Zodiac
-    </p>
-    <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10">
-      <div>
-        <div id="lbl-date" class="text-[10px] uppercase tracking-wider text-slate-400">Date</div>
-        <div id="current-date" class="text-sm font-semibold text-sky-300">1 January 2027</div>
+
+    <!-- Day Energy / Vara & Tithi card (Orange zone) -->
+    <div id="day-energy-card" class="glass-panel rounded-2xl p-4 w-full space-y-2.5 hidden sm:block">
+      <div class="flex items-center justify-between gap-2">
+        <span id="lbl-day-energy" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Day Energy</span>
+        <span id="day-paksha" class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10 font-medium">Shukla Paksha</span>
       </div>
-      <div>
-        <div id="lbl-ayanamsa-short" class="text-[10px] uppercase tracking-wider text-slate-400">Ayanamsa</div>
-        <div id="current-ayanamsa" class="text-sm font-semibold text-purple-300">Lahiri (24.234°)</div>
+      <div id="day-ruler-row" class="flex items-center gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
+        <div id="day-ruler-glyph" class="w-8 h-8 rounded-lg flex items-center justify-center text-base font-bold bg-amber-500/15 text-amber-300 shrink-0">☉</div>
+        <div class="min-w-0">
+          <div id="day-ruler-title" class="text-xs font-semibold text-white truncate">Sunday — Day of the Sun</div>
+          <div id="day-ruler-sub" class="text-[10px] text-slate-400 truncate">Ravivara • Solar energy</div>
+        </div>
       </div>
+      <div class="flex items-center justify-between text-xs pt-0.5">
+        <span id="lbl-tithi" class="text-slate-400">Lunar Day (Tithi):</span>
+        <span id="current-tithi" class="font-medium text-sky-200">—</span>
+      </div>
+      <div id="vedic-badge" class="hidden p-2 rounded-xl text-[11px] font-medium border flex items-center gap-2"></div>
     </div>
   </div>
 
@@ -219,6 +242,23 @@
         subtitle: 'Ephemeris: VSOP87 / ELP2000 approximation • Sidereal Zodiac',
         date: 'Date',
         ayanamsaShort: 'Ayanamsa',
+        dayEnergy: 'Day Energy',
+        tithiLabel: 'Lunar Day (Tithi):',
+        shukla: 'Shukla (Waxing)',
+        krishna: 'Krishna (Waning)',
+        ekadashiBadge: '✦ Ekadashi — Fasting day (Vedic tradition)',
+        paranaBadge: '◈ Stop Ekadashi fasting (Parana / Dwadashi)',
+        purnimaBadge: '○ Purnima — Full Moon',
+        amavasyaBadge: '● Amavasya — New Moon',
+        weekdays: [
+          { title: 'Sunday — Day of the Sun', sub: 'Ravivara • Vitality & clarity', glyph: '☉', color: '#facc15' },
+          { title: 'Monday — Day of the Moon', sub: 'Somavara • Emotions & intuition', glyph: '☽', color: '#e2e8f0' },
+          { title: 'Tuesday — Day of Mars', sub: 'Mangalavara • Drive & courage', glyph: '♂', color: '#fb7185' },
+          { title: 'Wednesday — Day of Mercury', sub: 'Budhavara • Mind & communication', glyph: '☿', color: '#2dd4bf' },
+          { title: 'Thursday — Day of Jupiter', sub: 'Guruvara • Wisdom & growth', glyph: '♃', color: '#38bdf8' },
+          { title: 'Friday — Day of Venus', sub: 'Shukravara • Love & harmony', glyph: '♀', color: '#f472b6' },
+          { title: 'Saturday — Day of Saturn', sub: 'Shanivara • Discipline & focus', glyph: '♄', color: '#a78bfa' }
+        ],
         positions: 'Planet Positions',
         year: 'Year:',
         system: 'System:',
@@ -260,6 +300,23 @@
         subtitle: 'Ephemeriden: VSOP87 / ELP2000 Näherung • Siderischer Tierkreis',
         date: 'Datum',
         ayanamsaShort: 'Ayanamsa',
+        dayEnergy: 'Tagesenergie',
+        tithiLabel: 'Mondtag (Tithi):',
+        shukla: 'Shukla (Zunehmend)',
+        krishna: 'Krishna (Abnehmend)',
+        ekadashiBadge: '✦ Ekadashi — Fastentag (Vedische Tradition)',
+        paranaBadge: '◈ Ekadashi-Fasten beenden (Parana / Dwadashi)',
+        purnimaBadge: '○ Purnima — Vollmond',
+        amavasyaBadge: '● Amavasya — Neumond',
+        weekdays: [
+          { title: 'Sonntag — Tag der Sonne', sub: 'Ravivara • Vitalität & Klarheit', glyph: '☉', color: '#facc15' },
+          { title: 'Montag — Tag des Mondes', sub: 'Somavara • Gefühl & Intuition', glyph: '☽', color: '#e2e8f0' },
+          { title: 'Dienstag — Tag des Mars', sub: 'Mangalavara • Antrieb & Mut', glyph: '♂', color: '#fb7185' },
+          { title: 'Mittwoch — Tag des Merkur', sub: 'Budhavara • Verstand & Austausch', glyph: '☿', color: '#2dd4bf' },
+          { title: 'Donnerstag — Tag des Jupiter', sub: 'Guruvara • Weisheit & Wachstum', glyph: '♃', color: '#38bdf8' },
+          { title: 'Freitag — Tag der Venus', sub: 'Shukravara • Liebe & Harmonie', glyph: '♀', color: '#f472b6' },
+          { title: 'Samstag — Tag des Saturn', sub: 'Shanivara • Disziplin & Fokus', glyph: '♄', color: '#a78bfa' }
+        ],
         positions: 'Planetenpositionen',
         year: 'Jahr:',
         system: 'System:',
@@ -298,6 +355,15 @@
       }
     };
 
+    const TITHI_NAMES = [
+      'Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami',
+      'Shashthi', 'Saptami', 'Ashtami', 'Navami', 'Dashami',
+      'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Purnima',
+      'Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami',
+      'Shashthi', 'Saptami', 'Ashtami', 'Navami', 'Dashami',
+      'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Amavasya'
+    ];
+
     const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
     const SIGN_GLYPHS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
 
@@ -335,17 +401,13 @@
     function getMaxDays(y) { return isLeapYear(y) ? 366 : 365; }
     function norm360(deg) { let r = deg % 360; return r < 0 ? r + 360 : r; }
 
-    /**
-     * Computes exact pixel X positions for I..XII markers so that they align with
-     * the actual travel path of the native range thumb (accounting for thumb width).
-     */
     function renderMonthTicks() {
       const slider = document.getElementById('day-slider');
       const container = document.getElementById('month-ticks');
       if (!slider || !container) return;
 
       const sliderWidth = slider.clientWidth || container.clientWidth || 1;
-      const thumbRadius = 8; // 16px thumb diameter / 2
+      const thumbRadius = 8;
       const usableTravel = Math.max(1, sliderWidth - thumbRadius * 2);
       const maxDays = Math.max(1, getMaxDays(currentYear) - 1);
 
@@ -361,7 +423,6 @@
     function getAyanamsa(year, dayOfYear, key) {
       const t = (year + dayOfYear / 365.2422) - 2000.0;
       const precession = t * (50.290966 / 3600);
-      // Fixed Babylonian calibrated so Aldebaran sits at 15° Taurus (~24.79° at J2000)
       const base2000 = { lahiri: 23.857, raman: 22.400, kp: 23.758, fagan: 24.736, babylonian: 24.790 };
       return (base2000[key] ?? 23.857) + precession;
     }
@@ -571,6 +632,49 @@
       renderMonthTicks();
     });
 
+    function updateDayEnergyPanel(dObj, sunLon, moonLon) {
+      const t = I18N[currentLang];
+      const weekday = dObj.getUTCDay();
+      const wInfo = t.weekdays[weekday];
+
+      document.getElementById('lbl-day-energy').textContent = t.dayEnergy;
+      document.getElementById('lbl-tithi').textContent = t.tithiLabel;
+
+      const glyphEl = document.getElementById('day-ruler-glyph');
+      glyphEl.textContent = wInfo.glyph;
+      glyphEl.style.color = wInfo.color;
+      glyphEl.style.backgroundColor = `${wInfo.color}22`;
+      document.getElementById('day-ruler-title').textContent = wInfo.title;
+      document.getElementById('day-ruler-sub').textContent = wInfo.sub;
+
+      // Tithi calculation: exact elongation (Moon - Sun) / 12°
+      const diff = norm360(moonLon - sunLon);
+      const tithiIdx = Math.floor(diff / 12) % 30; // 0..29
+      const tithiNum = (tithiIdx % 15) + 1;
+      const isWaxing = tithiIdx < 15;
+
+      document.getElementById('day-paksha').textContent = isWaxing ? t.shukla : t.krishna;
+      document.getElementById('current-tithi').textContent = `${tithiNum}. ${TITHI_NAMES[tithiIdx]}`;
+
+      const badge = document.getElementById('vedic-badge');
+      badge.className = 'p-2 rounded-xl text-[11px] font-medium border flex items-center gap-2';
+      if (tithiIdx === 10 || tithiIdx === 25) {
+        badge.classList.add('bg-amber-500/20', 'text-amber-200', 'border-amber-400/40');
+        badge.textContent = t.ekadashiBadge;
+      } else if (tithiIdx === 11 || tithiIdx === 26) {
+        badge.classList.add('bg-emerald-500/15', 'text-emerald-200', 'border-emerald-400/35');
+        badge.textContent = t.paranaBadge;
+      } else if (tithiIdx === 14) {
+        badge.classList.add('bg-sky-500/20', 'text-sky-200', 'border-sky-400/40');
+        badge.textContent = t.purnimaBadge;
+      } else if (tithiIdx === 29) {
+        badge.classList.add('bg-purple-500/20', 'text-purple-200', 'border-purple-400/40');
+        badge.textContent = t.amavasyaBadge;
+      } else {
+        badge.className = 'hidden';
+      }
+    }
+
     function updateLanguageUI() {
       const t = I18N[currentLang];
       document.documentElement.lang = currentLang;
@@ -636,6 +740,8 @@
         `);
       });
       document.getElementById('planets-list').innerHTML = listHtml.join('');
+
+      updateDayEnergyPanel(dObj, currentLons.sun, currentLons.moon);
 
       while (aspectsGroup.children.length > 0) {
         const line = aspectsGroup.children.pop();
