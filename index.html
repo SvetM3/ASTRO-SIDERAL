@@ -229,6 +229,12 @@
           <button id="speed-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium">1x</button>
         </div>
 
+        <!-- Center: PRO Insights Button -->
+        <button id="pro-insights-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-yellow-400/20 to-amber-500/20 hover:from-amber-500/35 hover:to-yellow-400/35 border border-amber-400/45 text-amber-200 font-semibold shadow-[0_0_16px_rgba(245,158,11,0.22)] flex items-center gap-1.5 transition">
+          <span class="text-amber-300 text-xs">✦</span>
+          <span id="lbl-pro-insights">PRO Insights</span>
+        </button>
+
         <div class="flex flex-wrap items-center gap-1.5">
           <!-- Zoom -->
           <button id="zoom-in-btn" type="button" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold">+</button>
@@ -293,6 +299,26 @@
     </div>
   </div>
 
+  <!-- PRO Insights / Extended Information Modal -->
+  <div id="pro-modal" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl p-5 max-w-md w-full max-h-[82vh] flex flex-col space-y-3">
+      <div class="flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-amber-300">✦</span>
+          <h3 id="pro-modal-title" class="text-sm font-semibold text-white">Extended Information</h3>
+        </div>
+        <button id="close-pro-modal-btn" type="button" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+      <p id="pro-modal-desc" class="text-xs text-slate-400 leading-relaxed shrink-0">Unlock individual modules once (no subscription). Enabled items appear in your daily panels.</p>
+      <div id="pro-modules-list" class="thin-scroll overflow-y-auto space-y-1.5 pr-1 flex-1"></div>
+      <div id="pro-modal-note" class="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-xl p-2.5 hidden"></div>
+      <div class="flex items-center justify-between gap-2 shrink-0 pt-2 border-t border-white/10">
+        <span id="pro-modal-hint" class="text-[10px] text-slate-400">One-time purchase • €2.99 – €4.99</span>
+        <button id="pro-modal-ok-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/40 text-xs font-medium">OK</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEG2RAD = Math.PI / 180;
     const RAD2DEG = 180 / Math.PI;
@@ -331,6 +357,25 @@
         tithiLabel: 'Lunar Day (Tithi):',
         tithiModalTitle: 'About Lunar Day (Tithi)',
         tithiModalIntro: 'A Tithi is a Vedic lunar day based on the angular distance between the Moon and the Sun. Every 12° of separation equals one Tithi (30 Tithis per lunar cycle: 15 waxing Shukla and 15 waning Krishna).',
+        proBtn: 'PRO Insights',
+        proTitle: 'Extended Information',
+        proDesc: 'Unlock individual modules once (no subscription). Free modules are already active.',
+        proHint: 'One-time purchase • €2.99 – €4.99 per module',
+        proFree: 'Included',
+        proLockedMsg: 'Stripe Payment Link for "{name}" ({price}) can be connected here for one-time unlock.',
+        proModules: [
+          { id: 'vara', name: 'Days of week & Tithi energy', price: null, free: true },
+          { id: 'aspects', name: 'Lunar aspects with planets', price: null, free: true },
+          { id: 'meditations', name: 'Recommended meditations by lunar calendar', price: '€2.99' },
+          { id: 'dreams', name: 'Lunar calendar of dreams', price: '€2.99' },
+          { id: 'voc', name: 'Moon void of course', price: '€3.99' },
+          { id: 'nutrition', name: 'Nutrition & fasting guidance', price: '€3.99' },
+          { id: 'beauty', name: 'Beauty & self-care advice', price: '€2.99' },
+          { id: 'relationships', name: 'Relationships & communication', price: '€3.99' },
+          { id: 'business', name: 'Business & financial timing', price: '€4.99' },
+          { id: 'gardening', name: 'Gardening & housework calendar', price: '€2.99' },
+          { id: 'horoscope', name: 'Personal lunar horoscope', price: '€4.99' }
+        ],
         tithiMeanings: [
           'Fresh starts, setting intentions and quiet planning.',
           'Building momentum, partnerships and constructive growth.',
@@ -393,6 +438,25 @@
         tithiLabel: 'Mondtag (Tithi):',
         tithiModalTitle: 'Über den Mondtag (Tithi)',
         tithiModalIntro: 'Ein Tithi ist ein vedischer Mondtag, der auf dem Winkelabstand zwischen Mond und Sonne basiert. Alle 12° entsprechen einem Tithi (30 Tithis pro Mondzyklus: 15 zunehmend Shukla, 15 abnehmend Krishna).',
+        proBtn: 'PRO Insights',
+        proTitle: 'Erweiterte Informationen',
+        proDesc: 'Schalte einzelne Module einmalig frei (kein Abo). Kostenlose Module sind bereits aktiv.',
+        proHint: 'Einmaliger Kauf • €2,99 – €4,99 pro Modul',
+        proFree: 'Inklusive',
+        proLockedMsg: 'Hier wird der Stripe Payment Link für „{name}“ ({price}) zur einmaligen Freischaltung hinterlegt.',
+        proModules: [
+          { id: 'vara', name: 'Wochentage & Tithi-Energie', price: null, free: true },
+          { id: 'aspects', name: 'Mond-Aspekte zu Planeten', price: null, free: true },
+          { id: 'meditations', name: 'Empfohlene Meditationen nach Mondkalender', price: '€2,99' },
+          { id: 'dreams', name: 'Mondkalender der Träume', price: '€2,99' },
+          { id: 'voc', name: 'Mond im Leerlauf (Void of Course)', price: '€3,99' },
+          { id: 'nutrition', name: 'Ernährung & Fastenhinweise', price: '€3,99' },
+          { id: 'beauty', name: 'Schönheit & Pflege-Tipps', price: '€2,99' },
+          { id: 'relationships', name: 'Beziehungen & Kommunikation', price: '€3,99' },
+          { id: 'business', name: 'Business & Finanzen Timing', price: '€4,99' },
+          { id: 'gardening', name: 'Garten & Haushalt Kalender', price: '€2,99' },
+          { id: 'horoscope', name: 'Persönliches Mondhoroskop', price: '€4,99' }
+        ],
         tithiMeanings: [
           'Neuanfang, Absichten setzen und ruhige Planung.',
           'Aufbau, Partnerschaften und konstruktives Wachstum.',
@@ -940,11 +1004,48 @@
       document.getElementById('toggle-ribbons-btn').textContent = t.trajectories;
       document.getElementById('ayanamsa-modal-title').textContent = t.ayanamsaTitle;
       document.getElementById('ayanamsa-modal-body').textContent = t.ayanamsaBody;
+      document.getElementById('lbl-pro-insights').textContent = t.proBtn;
 
       zodiacLabels.forEach((lbl, idx) => {
         lbl.textContent = `${SIGN_GLYPHS[idx]} ${t.signs[idx]}`;
       });
+      if (!document.getElementById('pro-modal').classList.contains('hidden')) renderProModal();
       updateSceneState();
+    }
+
+    function renderProModal() {
+      const t = I18N[currentLang];
+      document.getElementById('pro-modal-title').textContent = t.proTitle;
+      document.getElementById('pro-modal-desc').textContent = t.proDesc;
+      document.getElementById('pro-modal-hint').textContent = t.proHint;
+      const listEl = document.getElementById('pro-modules-list');
+      const noteEl = document.getElementById('pro-modal-note');
+      listEl.innerHTML = '';
+      noteEl.classList.add('hidden');
+
+      t.proModules.forEach(mod => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = mod.free
+          ? 'w-full flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-left text-xs'
+          : 'w-full flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-left text-xs transition cursor-pointer';
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-4 h-4 rounded flex items-center justify-center shrink-0 ${mod.free ? 'bg-sky-500 text-slate-950 font-bold text-[10px]' : 'border border-slate-500 text-slate-400 text-[10px]'}">${mod.free ? '✓' : '🔒'}</span>
+            <span class="${mod.free ? 'text-white font-medium' : 'text-slate-300'} truncate">${mod.name}</span>
+          </div>
+          <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${mod.free ? 'bg-sky-500/20 text-sky-200' : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'}">${mod.free ? t.proFree : mod.price}</span>
+        `;
+
+        if (!mod.free) {
+          row.addEventListener('click', () => {
+            noteEl.textContent = t.proLockedMsg.replace('{name}', mod.name).replace('{price}', mod.price);
+            noteEl.classList.remove('hidden');
+          });
+        }
+        listEl.appendChild(row);
+      });
     }
 
     function renderTithiModal() {
@@ -1055,6 +1156,11 @@
     document.getElementById('current-tithi').addEventListener('click', () => { renderTithiModal(); tithiModal.classList.remove('hidden'); tithiModal.classList.add('flex'); });
     ['close-tithi-modal-btn', 'tithi-modal-ok-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { tithiModal.classList.add('hidden'); tithiModal.classList.remove('flex'); }));
     tithiModal.addEventListener('click', e => { if (e.target === tithiModal) { tithiModal.classList.add('hidden'); tithiModal.classList.remove('flex'); } });
+
+    const proModal = document.getElementById('pro-modal');
+    document.getElementById('pro-insights-btn').addEventListener('click', () => { renderProModal(); proModal.classList.remove('hidden'); proModal.classList.add('flex'); });
+    ['close-pro-modal-btn', 'pro-modal-ok-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { proModal.classList.add('hidden'); proModal.classList.remove('flex'); }));
+    proModal.addEventListener('click', e => { if (e.target === proModal) { proModal.classList.add('hidden'); proModal.classList.remove('flex'); } });
 
     // Resize Handler
     window.addEventListener('resize', () => {
