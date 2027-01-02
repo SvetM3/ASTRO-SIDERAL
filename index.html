@@ -6,231 +6,257 @@
   <title>Sidereal 3D Transit Visualizer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; }
     html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #030712;
-      color: #f8fafc;
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 45%, #0c1428 0%, #060913 60%, #020308 100%);
+      color: #e2e8f0;
+      user-select: none;
     }
     #canvas-container {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
     }
     .glass-panel {
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(10, 16, 30, 0.72);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
-    .thin-scroll::-webkit-scrollbar { width: 5px; }
+    .thin-scroll::-webkit-scrollbar { width: 4px; }
     .thin-scroll::-webkit-scrollbar-track { background: transparent; }
     .thin-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+
+    /* Custom Range Slider */
     input[type="range"]#day-slider {
       -webkit-appearance: none;
       appearance: none;
+      width: 100%;
       height: 6px;
       border-radius: 999px;
-      background: linear-gradient(90deg, rgba(56,189,248,0.6), rgba(168,85,247,0.6), rgba(244,63,94,0.6));
+      background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 30%, #8b5cf6 65%, #f43f5e 100%);
       outline: none;
+      cursor: pointer;
     }
     input[type="range"]#day-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
       width: 16px;
       height: 16px;
-      border-radius: 999px;
+      border-radius: 50%;
       background: #ffffff;
       border: 2px solid #38bdf8;
-      box-shadow: 0 0 12px rgba(56,189,248,0.9);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
       cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]#day-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
     }
     input[type="range"]#day-slider::-moz-range-thumb {
       width: 16px;
       height: 16px;
-      border-radius: 999px;
+      border-radius: 50%;
       background: #ffffff;
       border: 2px solid #38bdf8;
-      box-shadow: 0 0 12px rgba(56,189,248,0.9);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
       cursor: pointer;
     }
-    .planet-label {
-      position: absolute;
+
+    .label-3d {
+      position: fixed;
+      z-index: 5;
       pointer-events: none;
       transform: translate(-50%, -50%);
       font-size: 11px;
       font-weight: 600;
-      text-shadow: 0 1px 6px rgba(0,0,0,0.95);
+      letter-spacing: 0.02em;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
       white-space: nowrap;
-      z-index: 5;
     }
-    .month-ticks {
-      position: relative;
-      height: 18px;
-      width: 100%;
-      font-size: 10px;
-      color: #94a3b8;
+    .zodiac-label {
+      color: #cbd5e1;
+      font-size: 11px;
       font-weight: 500;
-      user-select: none;
-    }
-    .month-ticks span {
-      position: absolute;
-      transform: translateX(-50%);
-      top: 0;
-      line-height: 16px;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
     }
   </style>
 </head>
 <body>
+  <!-- 3D Canvas Container -->
   <div id="canvas-container"></div>
-  <div id="labels-layer" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
 
-  <!-- Top-left column: Info + Day Energy (Orange zone) -->
-  <div class="fixed top-4 left-4 z-20 flex flex-col gap-3 w-80 max-w-[calc(100vw-2rem)]">
-    <!-- Main info card -->
-    <div class="glass-panel rounded-2xl p-4 w-full">
-      <div class="flex items-center justify-between gap-2 mb-1.5">
+  <!-- Floating 3D Labels Container -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Left Top Column: Header + Day Energy -->
+  <div class="fixed top-4 left-4 z-20 flex flex-col gap-3 w-72 sm:w-80 max-w-[calc(100vw-2rem)]">
+    <!-- Header Panel -->
+    <div class="glass-panel rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-start justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8] shrink-0"></span>
-          <h1 id="app-title" class="text-sm font-semibold text-white truncate">Sidereal 3D Transit Visualizer</h1>
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.9)] shrink-0"></span>
+          <h1 id="ui-title" class="text-sm font-semibold text-white leading-tight truncate">Sidereal 3D Transit Visualizer</h1>
         </div>
-        <div class="flex items-center gap-1 shrink-0" id="lang-switcher">
-          <button data-lang="en" class="lang-btn px-1.5 py-0.5 text-xs rounded-md bg-sky-500/30 text-sky-200 border border-sky-400/40 font-medium transition">EN</button>
-          <button data-lang="de" class="lang-btn px-1.5 py-0.5 text-xs rounded-md bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition">DE</button>
+        <div class="flex items-center bg-white/5 border border-white/10 rounded-lg p-0.5 shrink-0">
+          <button id="lang-en" type="button" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/30 text-sky-200 transition">EN</button>
+          <button id="lang-de" type="button" class="px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white transition">DE</button>
         </div>
       </div>
-      <p id="app-subtitle" class="text-[11px] text-slate-400 leading-snug mb-3">
-        Ephemeris: VSOP87 / ELP2000 approximation • Sidereal Zodiac
-      </p>
-      <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10">
+      <p id="ui-subtitle" class="text-[11px] text-slate-400 leading-snug">Ephemeris: VSOP87 / ELP2000 approximation • Sidereal Zodiac</p>
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
         <div>
           <div id="lbl-date" class="text-[10px] uppercase tracking-wider text-slate-400">Date</div>
-          <div id="current-date" class="text-sm font-semibold text-sky-300">1 January 2027</div>
+          <div id="current-date" class="text-xs font-semibold text-sky-300 mt-0.5">—</div>
         </div>
         <div>
           <div id="lbl-ayanamsa-short" class="text-[10px] uppercase tracking-wider text-slate-400">Ayanamsa</div>
-          <div id="current-ayanamsa" class="text-sm font-semibold text-purple-300">Lahiri (24.234°)</div>
+          <div id="current-ayanamsa" class="text-xs font-semibold text-violet-300 mt-0.5 truncate">—</div>
         </div>
       </div>
     </div>
 
-    <!-- Day Energy / Vara & Tithi card (Orange zone) -->
-    <div id="day-energy-card" class="glass-panel rounded-2xl p-4 w-full space-y-2.5 hidden sm:block">
+    <!-- Block 1: Day Energy (Vara / Tithi / Ekadashi) -->
+    <div id="day-energy-panel" class="glass-panel rounded-2xl p-4 space-y-2.5 hidden sm:block">
       <div class="flex items-center justify-between gap-2">
-        <span id="lbl-day-energy" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Day Energy</span>
-        <span id="day-paksha" class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10 font-medium">Shukla Paksha</span>
+        <span id="lbl-day-energy" class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Day Energy</span>
+        <span id="day-paksha" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-200 border border-white/10 font-medium">—</span>
       </div>
-      <div id="day-ruler-row" class="flex items-center gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
-        <div id="day-ruler-glyph" class="w-8 h-8 rounded-lg flex items-center justify-center text-base font-bold bg-amber-500/15 text-amber-300 shrink-0">☉</div>
+      <div class="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/10">
+        <div id="day-ruler-icon" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-lg shrink-0">☉</div>
         <div class="min-w-0">
           <div id="day-ruler-title" class="text-xs font-semibold text-white truncate">Sunday — Day of the Sun</div>
-          <div id="day-ruler-sub" class="text-[10px] text-slate-400 truncate">Ravivara • Solar energy</div>
+          <div id="day-ruler-sub" class="text-[11px] text-slate-400 truncate">Ravivara • Solar energy</div>
         </div>
       </div>
-      <div class="flex items-center justify-between text-xs pt-0.5">
-        <span id="lbl-tithi" class="text-slate-400">Lunar Day (Tithi):</span>
-        <span id="current-tithi" class="font-medium text-sky-200">—</span>
+      <div class="space-y-1 pt-0.5">
+        <div class="flex items-center justify-between text-xs gap-2">
+          <span id="lbl-tithi" class="text-slate-400">Lunar Day (Tithi):</span>
+          <button id="current-tithi" type="button" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/30 hover:border-sky-300/60 font-medium cursor-pointer transition">—</button>
+        </div>
+        <p id="tithi-short-desc" class="text-[11px] text-slate-400 leading-snug">—</p>
       </div>
       <div id="vedic-badge" class="hidden p-2 rounded-xl text-[11px] font-medium border flex items-center gap-2"></div>
     </div>
   </div>
 
-  <!-- Top-right planets panel -->
-  <div class="fixed top-4 right-4 z-20 flex flex-col gap-3 w-80 max-w-[calc(100vw-2rem)]">
-    <div class="glass-panel rounded-2xl p-4 w-full max-h-[52vh] flex flex-col">
-      <div class="flex items-center justify-between mb-2.5 shrink-0">
-        <h2 id="lbl-positions" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Planet Positions</h2>
-        <button id="aspect-count-badge" type="button" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/30 hover:border-sky-300/60 font-medium cursor-pointer transition">0 aspects</button>
+  <!-- Right Top Column: Planet Positions + Daily Guidance -->
+  <div class="fixed top-4 right-4 z-20 flex flex-col gap-3 w-72 sm:w-80 max-w-[calc(100vw-2rem)]">
+    <!-- Planet Positions Panel -->
+    <div class="glass-panel rounded-2xl p-4 space-y-2.5 hidden md:flex flex-col max-h-[55vh]">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <span id="lbl-positions" class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Planet Positions</span>
+        <button id="aspect-count-badge" type="button" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/30 font-medium cursor-pointer transition">0 aspects</button>
       </div>
-      <div id="planets-list" class="thin-scroll overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
+      <div id="planet-list" class="thin-scroll overflow-y-auto space-y-1.5 pr-1"></div>
     </div>
 
-    <!-- Daily Guidance / Focus & Caution card (Green zone) -->
-    <div id="daily-guidance-card" class="glass-panel rounded-2xl p-4 w-full space-y-2.5 hidden sm:block">
+    <!-- Block 2: Daily Guidance -->
+    <div id="daily-guidance-panel" class="glass-panel rounded-2xl p-4 space-y-2.5 hidden lg:block">
       <div class="flex items-center justify-between gap-2">
-        <span id="lbl-daily-guidance" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Daily Guidance</span>
-        <span id="guidance-moon-sign" class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/30 font-medium">☽ —</span>
+        <span id="lbl-daily-guidance" class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Daily Guidance</span>
+        <span id="guidance-moon-sign" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 font-medium">—</span>
       </div>
-      <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 space-y-0.5">
-        <div id="lbl-favorable" class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">Favorable</div>
-        <p id="guidance-favorable" class="text-[11px] text-slate-200 leading-snug">—</p>
-      </div>
-      <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/25 space-y-0.5">
-        <div id="lbl-caution" class="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Be mindful</div>
-        <p id="guidance-caution" class="text-[11px] text-slate-200 leading-snug">—</p>
+      <div class="space-y-2 text-[11px] leading-relaxed">
+        <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/20">
+          <div id="lbl-favorable" class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300 mb-0.5">Favorable</div>
+          <p id="guidance-favorable" class="text-slate-200">—</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/20">
+          <div id="lbl-mindful" class="text-[10px] font-semibold uppercase tracking-wider text-amber-300 mb-0.5">Be mindful</div>
+          <p id="guidance-mindful" class="text-slate-200">—</p>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Bottom Control Bar -->
-  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-2rem)] max-w-5xl">
-    <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2">
-      <!-- Top row: Play button + Slider & Roman month ticks -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[min(1080px,calc(100vw-2rem))]">
+    <div class="glass-panel rounded-2xl p-3 sm:p-4 space-y-3">
+      <!-- Top Row: Play + Slider with accurately aligned Roman numerals -->
       <div class="flex items-center gap-3">
-        <button id="play-btn" type="button" class="w-10 h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center justify-center shrink-0 transition shadow-[0_0_15px_rgba(56,189,248,0.4)]">
-          <svg id="play-icon" class="w-5 h-5 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="pause-icon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        <button id="play-btn" type="button" class="w-10 h-10 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(56,189,248,0.5)] transition">
+          <svg id="play-icon" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pause-icon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
-        <div class="flex-1 flex flex-col justify-center min-w-0">
-          <input id="day-slider" type="range" min="0" max="364" step="0.1" value="0" class="w-full" />
-          <div id="month-ticks" class="month-ticks mt-1"></div>
+        <div class="flex-1 min-w-0">
+          <input id="day-slider" type="range" min="0" max="364" step="0.1" value="0" aria-label="Day of year" />
+          <div id="month-ticks" class="relative h-4 mt-1 w-full text-[10px] font-medium text-slate-400 select-none"></div>
         </div>
       </div>
 
-      <!-- Bottom row: Year, System, Speed, Zoom, Views, Toggles, Donate -->
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-white/10">
+      <!-- Bottom Row: Year, System, Speed, Zoom, View Presets, Toggles -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
-          <span id="lbl-year" class="text-slate-400">Year:</span>
-          <div class="flex items-center bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-            <button id="year-prev" type="button" class="px-2 py-1 hover:bg-white/10 text-slate-300">&lt;</button>
-            <input id="year-input" type="number" min="1900" max="2100" value="2027" class="w-14 bg-transparent text-center text-white font-medium outline-none" />
-            <button id="year-next" type="button" class="px-2 py-1 hover:bg-white/10 text-slate-300">&gt;</button>
+          <!-- Year -->
+          <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-xl px-1.5 py-1">
+            <span id="lbl-year" class="text-[11px] text-slate-400 px-1">Year:</span>
+            <button id="year-prev" type="button" class="w-6 h-6 rounded-lg hover:bg-white/10 text-slate-300 flex items-center justify-center">‹</button>
+            <input id="year-input" type="number" min="1900" max="2100" value="2027" class="w-14 bg-transparent text-center text-white font-semibold focus:outline-none" />
+            <button id="year-next" type="button" class="w-6 h-6 rounded-lg hover:bg-white/10 text-slate-300 flex items-center justify-center">›</button>
           </div>
 
-          <span id="lbl-system" class="text-slate-400 ml-1">System:</span>
-          <select id="ayanamsa-select" class="bg-slate-900/90 border border-white/15 rounded-xl px-2.5 py-1 text-slate-200 outline-none cursor-pointer">
-            <option value="lahiri">Lahiri (Chitrapaksha)</option>
-            <option value="raman">Raman</option>
-            <option value="kp">Krishnamurti (KP)</option>
-            <option value="fagan">Fagan-Bradley</option>
-            <option value="babylonian">Fixed Babylonian</option>
-          </select>
-          <button id="ayanamsa-info-btn" type="button" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 flex items-center justify-center font-semibold">?</button>
-          <button id="speed-btn" type="button" class="px-2 py-1 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 font-medium">1x</button>
+          <!-- Ayanamsa System -->
+          <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-xl px-2 py-1">
+            <span id="lbl-system" class="text-[11px] text-slate-400">System:</span>
+            <select id="ayanamsa-select" class="bg-transparent text-white font-medium focus:outline-none cursor-pointer">
+              <option value="lahiri" class="bg-slate-900">Lahiri (Chitrapaksha)</option>
+              <option value="babylonian" class="bg-slate-900">Fixed Babylonian</option>
+              <option value="raman" class="bg-slate-900">Raman</option>
+              <option value="kp" class="bg-slate-900">Krishnamurti (KP)</option>
+              <option value="fagan" class="bg-slate-900">Fagan-Bradley</option>
+            </select>
+            <button id="ayanamsa-info-btn" type="button" class="w-5 h-5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-bold text-sky-300 flex items-center justify-center">?</button>
+          </div>
+
+          <!-- Speed -->
+          <button id="speed-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium">1x</button>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          <button id="zoom-in-btn" type="button" class="w-7 h-7 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 font-bold">+</button>
-          <button id="zoom-out-btn" type="button" class="w-7 h-7 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 font-bold">-</button>
-          <button id="view-3d-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 font-medium whitespace-nowrap transition">3D Perspective</button>
-          <button id="view-wheel-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium whitespace-nowrap transition">Wheel</button>
-          <button id="view-side-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium whitespace-nowrap transition">Side</button>
-          <button id="toggle-aspects-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 font-medium whitespace-nowrap transition">Aspects</button>
-          <button id="toggle-ribbons-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-purple-500/25 text-purple-200 border border-purple-400/40 font-medium whitespace-nowrap transition">Trajectories</button>
-          <a id="support-btn" href="https://donate.stripe.com/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 font-medium whitespace-nowrap flex items-center gap-1 transition">
-            <span>♥</span><span id="support-btn-label">Donate</span>
-          </a>
+          <!-- Zoom -->
+          <button id="zoom-in-btn" type="button" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold">+</button>
+          <button id="zoom-out-btn" type="button" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold">−</button>
+
+          <!-- View Presets -->
+          <button id="view-3d-btn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/25 border border-sky-400/40 text-sky-200 font-medium">3D</button>
+          <button id="view-wheel-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-medium">Wheel</button>
+          <button id="view-side-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-medium">Side</button>
+
+          <!-- Toggles -->
+          <button id="toggle-aspects-btn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-medium">Aspects</button>
+          <button id="toggle-ribbons-btn" type="button" class="px-3 py-1.5 rounded-xl bg-violet-500/20 border border-violet-400/40 text-violet-200 font-medium">Trajectories</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Ayanamsa Info Modal -->
-  <div id="info-modal" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div id="ayanamsa-modal" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="glass-panel rounded-2xl p-5 max-w-md w-full space-y-3">
       <div class="flex items-center justify-between">
-        <h3 id="modal-title" class="text-sm font-semibold text-white">About Sidereal Ayanamsa</h3>
-        <button id="close-modal-btn" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center">✕</button>
+        <h3 id="ayanamsa-modal-title" class="text-sm font-semibold text-white">About Ayanamsa</h3>
+        <button id="close-ayanamsa-modal-btn" type="button" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center">✕</button>
       </div>
-      <p id="modal-body" class="text-xs text-slate-300 leading-relaxed"></p>
+      <p id="ayanamsa-modal-body" class="text-xs text-slate-300 leading-relaxed"></p>
       <div class="flex justify-end">
-        <button id="modal-ok-btn" class="px-3 py-1.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/40 text-sky-200 border border-sky-400/40 text-xs font-medium">OK</button>
+        <button id="ayanamsa-modal-ok-btn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/40 text-sky-200 border border-sky-400/40 text-xs font-medium">OK</button>
       </div>
     </div>
   </div>
@@ -240,180 +266,43 @@
     <div class="glass-panel rounded-2xl p-5 max-w-lg w-full max-h-[80vh] flex flex-col space-y-3">
       <div class="flex items-center justify-between shrink-0">
         <h3 id="aspects-modal-title" class="text-sm font-semibold text-white">Active Aspects</h3>
-        <button id="close-aspects-modal-btn" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center">✕</button>
+        <button id="close-aspects-modal-btn" type="button" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center">✕</button>
       </div>
       <div id="aspects-modal-list" class="thin-scroll overflow-y-auto space-y-2 pr-1 text-xs flex-1"></div>
       <div class="flex justify-end shrink-0 pt-2 border-t border-white/10">
-        <button id="aspects-modal-ok-btn" class="px-3 py-1.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/40 text-sky-200 border border-sky-400/40 text-xs font-medium">OK</button>
+        <button id="aspects-modal-ok-btn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/40 text-sky-200 border border-sky-400/40 text-xs font-medium">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tithi Details Modal -->
+  <div id="tithi-modal" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl p-5 max-w-md w-full space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="tithi-modal-title" class="text-sm font-semibold text-white">About Lunar Day (Tithi)</h3>
+        <button id="close-tithi-modal-btn" type="button" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+      <p id="tithi-modal-intro" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
+        <div id="tithi-modal-current" class="text-xs font-semibold text-sky-300">—</div>
+        <p id="tithi-modal-meaning" class="text-xs text-slate-200 leading-relaxed">—</p>
+      </div>
+      <div class="flex justify-end">
+        <button id="tithi-modal-ok-btn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/40 text-sky-200 border border-sky-400/40 text-xs font-medium">OK</button>
       </div>
     </div>
   </div>
 
   <script>
-    const I18N = {
-      en: {
-        title: 'Sidereal 3D Transit Visualizer',
-        subtitle: 'Ephemeris: VSOP87 / ELP2000 approximation • Sidereal Zodiac',
-        date: 'Date',
-        ayanamsaShort: 'Ayanamsa',
-        dayEnergy: 'Day Energy',
-        tithiLabel: 'Lunar Day (Tithi):',
-        shukla: 'Shukla (Waxing)',
-        krishna: 'Krishna (Waning)',
-        ekadashiBadge: '✦ Ekadashi — Fasting day (Vedic tradition)',
-        paranaBadge: '◈ Stop Ekadashi fasting (Parana / Dwadashi)',
-        purnimaBadge: '○ Purnima — Full Moon',
-        amavasyaBadge: '● Amavasya — New Moon',
-        dailyGuidance: 'Daily Guidance',
-        favorableLabel: 'Favorable',
-        cautionLabel: 'Be mindful',
-        weekdayFavorable: [
-          'Leadership, visibility, creative work and clarifying long-term goals.',
-          'Rest, emotional care, intuition, home matters and gentle reflection.',
-          'Physical energy, courage, decisive action and tackling difficult tasks.',
-          'Learning, writing, negotiations, planning and intellectual exchange.',
-          'Teaching, spiritual practice, study, big-picture planning and generosity.',
-          'Art, beauty, relationships, harmony, pleasure and creative collaboration.',
-          'Discipline, organization, patience, grounding routines and long-term work.'
-        ],
-        weekdayCaution: [
-          'Avoid ego clashes and forcing outcomes too aggressively.',
-          'Be careful with mood swings, overthinking and impulsive emotional reactions.',
-          'Avoid anger, impatience and unnecessary arguments or haste.',
-          'Watch out for scattered focus, gossip or rushing details.',
-          'Avoid overcommitting or ignoring practical limitations.',
-          'Be mindful of overindulgence or avoiding honest conversations.',
-          'Watch out for rigidity, pessimism or being overly critical.'
-        ],
-        aspectCautionSquare: 'Tense square/opposition aspects are active — pause before reacting impulsively.',
-        aspectFavorableTrine: 'Supportive trine/sextile aspects help ideas and cooperation flow smoothly.',
-        weekdays: [
-          { title: 'Sunday — Day of the Sun', sub: 'Ravivara • Vitality & clarity', glyph: '☉', color: '#facc15' },
-          { title: 'Monday — Day of the Moon', sub: 'Somavara • Emotions & intuition', glyph: '☽', color: '#e2e8f0' },
-          { title: 'Tuesday — Day of Mars', sub: 'Mangalavara • Drive & courage', glyph: '♂', color: '#fb7185' },
-          { title: 'Wednesday — Day of Mercury', sub: 'Budhavara • Mind & communication', glyph: '☿', color: '#2dd4bf' },
-          { title: 'Thursday — Day of Jupiter', sub: 'Guruvara • Wisdom & growth', glyph: '♃', color: '#38bdf8' },
-          { title: 'Friday — Day of Venus', sub: 'Shukravara • Love & harmony', glyph: '♀', color: '#f472b6' },
-          { title: 'Saturday — Day of Saturn', sub: 'Shanivara • Discipline & focus', glyph: '♄', color: '#a78bfa' }
-        ],
-        positions: 'Planet Positions',
-        year: 'Year:',
-        system: 'System:',
-        view3d: '3D Perspective',
-        viewWheel: 'Wheel',
-        viewSide: 'Side',
-        aspects: 'Aspects',
-        trajectories: 'Trajectories',
-        donate: 'Donate',
-        aspectWord: 'aspect',
-        aspectsWord: 'aspects',
-        aspectsModalTitle: 'Active Aspects',
-        noAspectsText: 'No major aspects are active on this date.',
-        orbLabel: 'orb',
-        aspectNames: { Conjunction: 'Conjunction', Sextile: 'Sextile', Square: 'Square', Trine: 'Trine', Opposition: 'Opposition' },
-        aspectMeanings: {
-          Conjunction: 'Unified focus and amplified energy between the two planets.',
-          Sextile: 'Constructive opportunity, flow of ideas and gentle cooperation.',
-          Square: 'Dynamic tension that calls for action, adjustment and growth.',
-          Trine: 'Natural harmony, ease of expression and supportive momentum.',
-          Opposition: 'Polarization and awareness through contrast, balance and relationships.'
-        },
-        modalTitle: 'About Sidereal Ayanamsa',
-        modalBody: 'Ayanamsa is the angular difference between the tropical (seasonal) zodiac and the sidereal (fixed-star) zodiac caused by the precession of the equinoxes (~50.29" per year). Fixed Babylonian anchors 15° Taurus to Aldebaran.',
-        months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-        signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
-        planets: {
-          sun: { name: 'Sun', desc: 'Will, vitality and focus' },
-          moon: { name: 'Moon', desc: 'Emotions, needs and rhythm' },
-          mercury: { name: 'Mercury', desc: 'Mind, communication and ideas' },
-          venus: { name: 'Venus', desc: 'Love, values and harmony' },
-          mars: { name: 'Mars', desc: 'Drive, action and courage' },
-          jupiter: { name: 'Jupiter', desc: 'Growth, wisdom and opportunity' },
-          saturn: { name: 'Saturn', desc: 'Structure, discipline and time' }
-        }
-      },
-      de: {
-        title: 'Siderischer 3D-Transit-Visualizer',
-        subtitle: 'Ephemeriden: VSOP87 / ELP2000 Näherung • Siderischer Tierkreis',
-        date: 'Datum',
-        ayanamsaShort: 'Ayanamsa',
-        dayEnergy: 'Tagesenergie',
-        tithiLabel: 'Mondtag (Tithi):',
-        shukla: 'Shukla (Zunehmend)',
-        krishna: 'Krishna (Abnehmend)',
-        ekadashiBadge: '✦ Ekadashi — Fastentag (Vedische Tradition)',
-        paranaBadge: '◈ Ekadashi-Fasten beenden (Parana / Dwadashi)',
-        purnimaBadge: '○ Purnima — Vollmond',
-        amavasyaBadge: '● Amavasya — Neumond',
-        dailyGuidance: 'Tagesimpuls',
-        favorableLabel: 'Günstig für',
-        cautionLabel: 'Achtsamkeit',
-        weekdayFavorable: [
-          'Führung, Sichtbarkeit, kreative Arbeit und klare Zukunftsziele.',
-          'Ruhe, emotionale Pflege, Intuition, Zuhause und sanfte Reflexion.',
-          'Körperliche Energie, Mut, entschlossenes Handeln und schwierige Aufgaben.',
-          'Lernen, Schreiben, Gespräche, Planung und geistiger Austausch.',
-          'Weisheit, Studium, spirituelle Praxis, Weitblick und Großzügigkeit.',
-          'Kunst, Schönheit, Beziehungen, Harmonie und kreative Zusammenarbeit.',
-          'Disziplin, Ordnung, Geduld, Erdung und langfristige Projekte.'
-        ],
-        weekdayCaution: [
-          'Ego-Konflikte vermeiden und Ergebnisse nicht zu stark erzwingen.',
-          'Achtsam bei Stimmungsschwankungen und impulsiven emotionalen Reaktionen.',
-          'Wut, Ungeduld und unnötige Streitigkeiten oder Hektik meiden.',
-          'Vorsicht vor Zerstreuung, Gerüchten oder flüchtigen Fehlern.',
-          'Nicht zu viel auf einmal versprechen und realistische Grenzen wahren.',
-          'Achtsam bei Übertreibung oder dem Vermeiden ehrlicher Gespräche.',
-          'Starrheit, Pessimismus oder übermäßige Kritik vermeiden.'
-        ],
-        aspectCautionSquare: 'Spannungsreiche Quadrate/Oppositionen aktiv — vor impulsiven Reaktionen kurz innehalten.',
-        aspectFavorableTrine: 'Unterstützende Trigone/Sextile fördern einen harmonischen Fluss von Ideen.',
-        weekdays: [
-          { title: 'Sonntag — Tag der Sonne', sub: 'Ravivara • Vitalität & Klarheit', glyph: '☉', color: '#facc15' },
-          { title: 'Montag — Tag des Mondes', sub: 'Somavara • Gefühl & Intuition', glyph: '☽', color: '#e2e8f0' },
-          { title: 'Dienstag — Tag des Mars', sub: 'Mangalavara • Antrieb & Mut', glyph: '♂', color: '#fb7185' },
-          { title: 'Mittwoch — Tag des Merkur', sub: 'Budhavara • Verstand & Austausch', glyph: '☿', color: '#2dd4bf' },
-          { title: 'Donnerstag — Tag des Jupiter', sub: 'Guruvara • Weisheit & Wachstum', glyph: '♃', color: '#38bdf8' },
-          { title: 'Freitag — Tag der Venus', sub: 'Shukravara • Liebe & Harmonie', glyph: '♀', color: '#f472b6' },
-          { title: 'Samstag — Tag des Saturn', sub: 'Shanivara • Disziplin & Fokus', glyph: '♄', color: '#a78bfa' }
-        ],
-        positions: 'Planetenpositionen',
-        year: 'Jahr:',
-        system: 'System:',
-        view3d: '3D-Perspektive',
-        viewWheel: 'Rad',
-        viewSide: 'Seite',
-        aspects: 'Aspekte',
-        trajectories: 'Bahnen',
-        donate: 'Spenden',
-        aspectWord: 'Aspekt',
-        aspectsWord: 'Aspekte',
-        aspectsModalTitle: 'Aktive Aspekte',
-        noAspectsText: 'An diesem Datum sind keine Hauptaspekte aktiv.',
-        orbLabel: 'Orbis',
-        aspectNames: { Conjunction: 'Konjunktion', Sextile: 'Sextil', Square: 'Quadrat', Trine: 'Trigon', Opposition: 'Opposition' },
-        aspectMeanings: {
-          Conjunction: 'Gebündelter Fokus und verstärkte Energie zwischen beiden Planeten.',
-          Sextile: 'Konstruktive Chance, Ideenfluss und harmonische Zusammenarbeit.',
-          Square: 'Dynamische Spannung, die zu Handlung, Anpassung und Wachstum anregt.',
-          Trine: 'Natürliche Harmonie, leichter Ausdruck und unterstützender Rückenwind.',
-          Opposition: 'Polarisierung und Bewusstsein durch Kontrast, Balance und Begegnung.'
-        },
-        modalTitle: 'Über das siderische Ayanamsa',
-        modalBody: 'Das Ayanamsa ist der Winkelunterschied zwischen dem tropischen und dem siderischen Tierkreis aufgrund der Präzession (~50,29" pro Jahr). Fixed Babylonian verankert 15° Stier auf Aldebaran.',
-        months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
-        signs: ['Widder', 'Stier', 'Zwillinge', 'Krebs', 'Löwe', 'Jungfrau', 'Waage', 'Skorpion', 'Schütze', 'Steinbock', 'Wassermann', 'Fische'],
-        planets: {
-          sun: { name: 'Sonne', desc: 'Wille, Vitalität und Fokus' },
-          moon: { name: 'Mond', desc: 'Emotionen, Bedürfnisse und Rhythmus' },
-          mercury: { name: 'Merkur', desc: 'Verstand, Kommunikation und Ideen' },
-          venus: { name: 'Venus', desc: 'Liebe, Werte und Harmonie' },
-          mars: { name: 'Mars', desc: 'Antrieb, Handlung und Mut' },
-          jupiter: { name: 'Jupiter', desc: 'Wachstum, Weisheit und Chancen' },
-          saturn: { name: 'Saturn', desc: 'Struktur, Disziplin und Zeit' }
-        }
-      }
-    };
+    const DEG2RAD = Math.PI / 180;
+    const RAD2DEG = 180 / Math.PI;
+    const norm360 = a => ((a % 360) + 360) % 360;
+    const sinD = a => Math.sin(a * DEG2RAD);
+    const cosD = a => Math.cos(a * DEG2RAD);
+    const atan2D = (y, x) => Math.atan2(y, x) * RAD2DEG;
+
+    const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+    const SIGN_GLYPHS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
 
     const TITHI_NAMES = [
       'Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami',
@@ -424,348 +313,624 @@
       'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Amavasya'
     ];
 
-    const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
-    const SIGN_GLYPHS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
+    const AYANAMSA_INFO = {
+      lahiri: { name: 'Lahiri', base2000: 23.857 },
+      babylonian: { name: 'Babylonian', base2000: 24.790 },
+      raman: { name: 'Raman', base2000: 22.416 },
+      kp: { name: 'KP', base2000: 23.790 },
+      fagan: { name: 'Fagan-Bradley', base2000: 24.736 }
+    };
 
-    const PLANETS = [
-      { id: 'sun',     glyph: '☉', color: '#facc15', radius: 10.4 },
-      { id: 'moon',    glyph: '☽', color: '#e2e8f0', radius: 9.9 },
-      { id: 'mercury', glyph: '☿', color: '#2dd4bf', radius: 9.4 },
-      { id: 'venus',   glyph: '♀', color: '#f472b6', radius: 8.9 },
-      { id: 'mars',    glyph: '♂', color: '#fb7185', radius: 8.4 },
-      { id: 'jupiter', glyph: '♃', color: '#38bdf8', radius: 7.9 },
-      { id: 'saturn',  glyph: '♄', color: '#a78bfa', radius: 7.4 }
+    const I18N = {
+      en: {
+        title: 'Sidereal 3D Transit Visualizer',
+        subtitle: 'Ephemeris: VSOP87 / ELP2000 approximation • Sidereal Zodiac',
+        date: 'Date',
+        ayanamsaShort: 'Ayanamsa',
+        dayEnergy: 'Day Energy',
+        tithiLabel: 'Lunar Day (Tithi):',
+        tithiModalTitle: 'About Lunar Day (Tithi)',
+        tithiModalIntro: 'A Tithi is a Vedic lunar day based on the angular distance between the Moon and the Sun. Every 12° of separation equals one Tithi (30 Tithis per lunar cycle: 15 waxing Shukla and 15 waning Krishna).',
+        tithiMeanings: [
+          'Fresh starts, setting intentions and quiet planning.',
+          'Building momentum, partnerships and constructive growth.',
+          'Creative energy, courage, strength and decisive action.',
+          'Overcoming obstacles, patience and problem-solving.',
+          'Learning, harmony, healing and gentle expansion.',
+          'Focus, dedication, refining skills and persistence.',
+          'Vitality, movement, travel and active progress.',
+          'Inner strength, protection and careful decision-making.',
+          'Release, discipline and avoiding unnecessary conflict.',
+          'Completion, responsibility, clarity and stability.',
+          'Ekadashi: clarity, spiritual focus and traditional fasting.',
+          'Dwadashi: breaking the fast (Parana), gratitude and balance.',
+          'Sociability, joy, friendship and harmonious exchange.',
+          'Reflection, letting go and preparing for the shift.',
+          'Purnima: Full Moon, culmination, clarity and completion.',
+          'Amavasya: New Moon, stillness, rest and deep renewal.'
+        ],
+        shukla: 'Shukla (Waxing)',
+        krishna: 'Krishna (Waning)',
+        ekadashi: '✦ Ekadashi — Fasting day (Vedic tradition)',
+        parana: '◈ Dwadashi — Stop Ekadashi fasting (Parana)',
+        purnima: '● Purnima — Full Moon day',
+        amavasya: '○ Amavasya — New Moon day',
+        positions: 'Planet Positions',
+        dailyGuidance: 'Daily Guidance',
+        favorable: 'Favorable',
+        mindful: 'Be mindful',
+        year: 'Year:',
+        system: 'System:',
+        view3d: '3D',
+        viewWheel: 'Wheel',
+        viewSide: 'Side',
+        aspects: 'Aspects',
+        trajectories: 'Trajectories',
+        aspectsWord: 'aspects',
+        noAspects: 'No major aspects active on this date.',
+        ayanamsaTitle: 'About Ayanamsa',
+        ayanamsaBody: 'Ayanamsa is the angular difference between the tropical and sidereal zodiacs caused by axial precession (~50.29" per year). Subtracting the chosen ayanamsa from the tropical ecliptic longitude gives the sidereal position against the fixed stars.',
+        signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
+        months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+        planets: { sun: 'Sun', moon: 'Moon', mercury: 'Mercury', venus: 'Venus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn' },
+        vara: [
+          { title: 'Sunday — Day of the Sun', sub: 'Ravivara • Solar energy', icon: '☉', fav: 'Good day for leadership, creative vision and vitality.', mind: 'Watch for pride, impatience or overexertion.' },
+          { title: 'Monday — Day of the Moon', sub: 'Somavara • Emotions & intuition', icon: '☽', fav: 'Good day for reflection, family, intuition and care.', mind: 'Be careful with emotional swings and impulsive reactions.' },
+          { title: 'Tuesday — Day of Mars', sub: 'Mangalavara • Drive & courage', icon: '♂', fav: 'Good day for bold action, sport and finishing hard tasks.', mind: 'Avoid arguments, haste and unnecessary conflict.' },
+          { title: 'Wednesday — Day of Mercury', sub: 'Budhavara • Mind & communication', icon: '☿', fav: 'Good day for creative and intellectual work, study and writing.', mind: 'Double-check details and avoid scattering your focus.' },
+          { title: 'Thursday — Day of Jupiter', sub: 'Guruvara • Wisdom & growth', icon: '♃', fav: 'Good day for learning, teaching, planning and generosity.', mind: 'Avoid overpromising or ignoring practical limits.' },
+          { title: 'Friday — Day of Venus', sub: 'Shukravara • Harmony & art', icon: '♀', fav: 'Good day for relationships, art, beauty and relaxation.', mind: 'Be mindful of indulgence or avoiding tough conversations.' },
+          { title: 'Saturday — Day of Saturn', sub: 'Shanivara • Structure & discipline', icon: '♄', fav: 'Good day for organization, patience, cleanup and long-term work.', mind: 'Avoid pessimism, stiffness and being overly harsh.' }
+        ],
+        aspectNames: { 0: 'Conjunction', 60: 'Sextile', 90: 'Square', 120: 'Trine', 180: 'Opposition' }
+      },
+      de: {
+        title: 'Siderischer 3D-Transit-Visualizer',
+        subtitle: 'Ephemeriden: VSOP87 / ELP2000 Näherung • Siderischer Tierkreis',
+        date: 'Datum',
+        ayanamsaShort: 'Ayanamsa',
+        dayEnergy: 'Tagesenergie',
+        tithiLabel: 'Mondtag (Tithi):',
+        tithiModalTitle: 'Über den Mondtag (Tithi)',
+        tithiModalIntro: 'Ein Tithi ist ein vedischer Mondtag, der auf dem Winkelabstand zwischen Mond und Sonne basiert. Alle 12° entsprechen einem Tithi (30 Tithis pro Mondzyklus: 15 zunehmend Shukla, 15 abnehmend Krishna).',
+        tithiMeanings: [
+          'Neuanfang, Absichten setzen und ruhige Planung.',
+          'Aufbau, Partnerschaften und konstruktives Wachstum.',
+          'Kreative Energie, Mut, Kraft und entschlossenes Handeln.',
+          'Hindernisse überwinden, Geduld und Problemlösung.',
+          'Lernen, Harmonie, Heilung und sanfte Entfaltung.',
+          'Fokus, Hingabe, Verfeinerung und Ausdauer.',
+          'Vitalität, Bewegung, Reisen und aktiver Fortschritt.',
+          'Innere Stärke, Schutz und besonnene Entscheidungen.',
+          'Loslassen, Disziplin und Konflikte vermeiden.',
+          'Vollendung, Verantwortung, Klarheit und Stabilität.',
+          'Ekadashi: Klarheit, spiritueller Fokus und traditionelles Fasten.',
+          'Dwadashi: Fasten brechen (Parana), Dankbarkeit und Balance.',
+          'Geselligkeit, Freude, Freundschaft und guter Austausch.',
+          'Rückzug, Loslassen und Vorbereitung auf den Wechsel.',
+          'Purnima: Vollmond, Höhepunkt, Klarheit und Abschluss.',
+          'Amavasya: Neumond, Stille, Ruhe und tiefe Erneuerung.'
+        ],
+        shukla: 'Shukla (Zunehmend)',
+        krishna: 'Krishna (Abnehmend)',
+        ekadashi: '✦ Ekadashi — Fastentag (vedische Tradition)',
+        parana: '◈ Dwadashi — Ekadashi-Fasten brechen (Parana)',
+        purnima: '● Purnima — Vollmondtag',
+        amavasya: '○ Amavasya — Neumondtag',
+        positions: 'Planetenpositionen',
+        dailyGuidance: 'Tagesfokus',
+        favorable: 'Günstig für',
+        mindful: 'Achte auf',
+        year: 'Jahr:',
+        system: 'System:',
+        view3d: '3D',
+        viewWheel: 'Rad',
+        viewSide: 'Seite',
+        aspects: 'Aspekte',
+        trajectories: 'Bahnen',
+        aspectsWord: 'Aspekte',
+        noAspects: 'Heute sind keine Hauptaspekte aktiv.',
+        ayanamsaTitle: 'Über Ayanamsa',
+        ayanamsaBody: 'Die Ayanamsa ist der Winkelunterschied zwischen tropischem und siderischem Tierkreis durch die Präzession (~50,29" pro Jahr). Durch Subtraktion der Ayanamsa entsteht die siderische Position vor den Fixsternen.',
+        signs: ['Widder', 'Stier', 'Zwillinge', 'Krebs', 'Löwe', 'Jungfrau', 'Waage', 'Skorpion', 'Schütze', 'Steinbock', 'Wassermann', 'Fische'],
+        months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+        planets: { sun: 'Sonne', moon: 'Mond', mercury: 'Merkur', venus: 'Venus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn' },
+        vara: [
+          { title: 'Sonntag — Tag der Sonne', sub: 'Ravivara • Sonnenenergie', icon: '☉', fav: 'Guter Tag für Führung, Kreativität und Vitalität.', mind: 'Achte auf Stolz, Ungeduld oder Überanstrengung.' },
+          { title: 'Montag — Tag des Mondes', sub: 'Somavara • Gefühle & Intuition', icon: '☽', fav: 'Guter Tag für Rückzug, Familie, Intuition und Fürsorge.', mind: 'Vorsicht bei Gefühlsschwankungen und impulsiven Reaktionen.' },
+          { title: 'Dienstag — Tag des Mars', sub: 'Mangalavara • Tatkraft & Mut', icon: '♂', fav: 'Guter Tag für entschlossenes Handeln, Sport und schwierige Aufgaben.', mind: 'Vermeide Streit, Hektik und unnötige Konflikte.' },
+          { title: 'Mittwoch — Tag des Merkur', sub: 'Budhavara • Geist & Kommunikation', icon: '☿', fav: 'Guter Tag für kreative und geistige Arbeit, Lernen und Schreiben.', mind: 'Prüfe Details genau und vermeide Verzettelung.' },
+          { title: 'Donnerstag — Tag des Jupiter', sub: 'Guruvara • Weisheit & Wachstum', icon: '♃', fav: 'Guter Tag zum Lernen, Lehren, Planen und für Großzügigkeit.', mind: 'Nicht zu viel versprechen oder Grenzen ignorieren.' },
+          { title: 'Freitag — Tag der Venus', sub: 'Shukravara • Harmonie & Kunst', icon: '♀', fav: 'Guter Tag für Beziehungen, Kunst, Schönheit und Entspannung.', mind: 'Achte auf Übermaß oder das Ausweichen vor klaren Gesprächen.' },
+          { title: 'Samstag — Tag des Saturn', sub: 'Shanivara • Struktur & Disziplin', icon: '♄', fav: 'Guter Tag für Ordnung, Geduld, Aufräumen und langfristige Arbeit.', mind: 'Vermeide Pessimismus, Starrheit und übermäßige Strenge.' }
+        ],
+        aspectNames: { 0: 'Konjunktion', 60: 'Sextil', 90: 'Quadrat', 120: 'Trigon', 180: 'Opposition' }
+      }
+    };
+
+    const PLANET_META = [
+      { id: 'sun', glyph: '☉', color: 0xfde047, hex: '#fde047', size: 0.56, radius: 9.8 },
+      { id: 'moon', glyph: '☽', color: 0xf8fafc, hex: '#f8fafc', size: 0.36, radius: 9.2 },
+      { id: 'mercury', glyph: '☿', color: 0x2dd4bf, hex: '#2dd4bf', size: 0.28, radius: 8.6 },
+      { id: 'venus', glyph: '♀', color: 0xf9a8d4, hex: '#f9a8d4', size: 0.34, radius: 8.0 },
+      { id: 'mars', glyph: '♂', color: 0xf87171, hex: '#f87171', size: 0.32, radius: 7.4 },
+      { id: 'jupiter', glyph: '♃', color: 0x38bdf8, hex: '#38bdf8', size: 0.48, radius: 6.7 },
+      { id: 'saturn', glyph: '♄', color: 0xe2e8f0, hex: '#e2e8f0', size: 0.44, radius: 5.9 }
     ];
 
     const ASPECT_DEFS = [
-      { name: 'Conjunction', angle: 0,   orb: 8, color: 0xfacc15 },
-      { name: 'Sextile',     angle: 60,  orb: 5, color: 0x34d399 },
-      { name: 'Square',      angle: 90,  orb: 6, color: 0xf43f5e },
-      { name: 'Trine',       angle: 120, orb: 7, color: 0x38bdf8 },
-      { name: 'Opposition',  angle: 180, orb: 8, color: 0xa855f7 }
+      { angle: 0, orb: 8, color: 0xfde047, hex: '#fde047', type: 'neutral' },
+      { angle: 60, orb: 5, color: 0x34d399, hex: '#34d399', type: 'harmonious' },
+      { angle: 90, orb: 6, color: 0xf43f5e, hex: '#f43f5e', type: 'tense' },
+      { angle: 120, orb: 7, color: 0x38bdf8, hex: '#38bdf8', type: 'harmonious' },
+      { angle: 180, orb: 8, color: 0xc084fc, hex: '#c084fc', type: 'tense' }
     ];
 
+    // State
     let currentLang = 'en';
     let currentYear = 2027;
-    let currentDay = 0;
-    let currentAyanamsaKey = 'lahiri';
+    let currentDay = 0; // 0..maxDayIndex
+    let currentAyanamsa = 'lahiri';
     let isPlaying = false;
-    let speedMultiplier = 1;
+    let speedIdx = 0;
+    const speeds = [1, 2, 5, 10];
     let showAspects = true;
     let showRibbons = true;
     let activeAspectsList = [];
-    const speeds = [1, 2, 5, 10];
-    let speedIdx = 0;
+    let currentTithiIdx = 0;
 
-    function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
-    function getMaxDays(y) { return isLeapYear(y) ? 366 : 365; }
-    function norm360(deg) { let r = deg % 360; return r < 0 ? r + 360 : r; }
-
-    function renderMonthTicks() {
-      const slider = document.getElementById('day-slider');
-      const container = document.getElementById('month-ticks');
-      if (!slider || !container) return;
-
-      const sliderWidth = slider.clientWidth || container.clientWidth || 1;
-      const thumbRadius = 8;
-      const usableTravel = Math.max(1, sliderWidth - thumbRadius * 2);
-      const maxDays = Math.max(1, getMaxDays(currentYear) - 1);
-
-      container.innerHTML = ROMAN_MONTHS.map((label, m) => {
-        const firstOfMonth = new Date(Date.UTC(currentYear, m, 1));
-        const dayOfYear = (firstOfMonth - Date.UTC(currentYear, 0, 1)) / 86400000;
-        const ratio = Math.min(1, Math.max(0, dayOfYear / maxDays));
-        const px = thumbRadius + ratio * usableTravel;
-        return `<span style="left:${px.toFixed(1)}px">${label}</span>`;
-      }).join('');
+    // Calendar helpers
+    function isLeapYear(y) {
+      return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+    }
+    function getMaxDays(y) {
+      return isLeapYear(y) ? 366 : 365;
+    }
+    function dateFromDay(year, dayIndex) {
+      return new Date(Date.UTC(year, 0, 1 + Math.floor(dayIndex), 12, 0, 0));
+    }
+    function dateToDaysJ2000(date) {
+      const y = date.getUTCFullYear();
+      const m = date.getUTCMonth() + 1;
+      const D = date.getUTCDate() + (date.getUTCHours() + date.getUTCMinutes() / 60) / 24;
+      const d = 367 * y - Math.floor(7 * (y + Math.floor((m + 9) / 12)) / 4) + Math.floor(275 * m / 9) + D - 730530;
+      return d;
+    }
+    function getAyanamsa(d, system) {
+      const info = AYANAMSA_INFO[system] || AYANAMSA_INFO.lahiri;
+      const yearsSince2000 = d / 365.2425;
+      return info.base2000 + yearsSince2000 * (50.29 / 3600);
     }
 
-    function getAyanamsa(year, dayOfYear, key) {
-      const t = (year + dayOfYear / 365.2422) - 2000.0;
-      const precession = t * (50.290966 / 3600);
-      const base2000 = { lahiri: 23.857, raman: 22.400, kp: 23.758, fagan: 24.736, babylonian: 24.790 };
-      return (base2000[key] ?? 23.857) + precession;
-    }
-
-    const DEG2RAD = Math.PI / 180;
-    const RAD2DEG = 180 / Math.PI;
-
-    function dateToDaysJ2000(year, dayOfYear) {
-      const wholeDay = Math.floor(dayOfYear);
-      const fracDay = dayOfYear - wholeDay;
-      const ms = Date.UTC(year, 0, 1 + wholeDay, 12, 0, 0) + fracDay * 86400000;
-      return (ms / 86400000 + 2440587.5) - 2451543.5;
-    }
-
+    // Simplified Paul Schlyter / VSOP87-style orbital elements
     function solveKepler(M, e) {
-      let E = M + e * Math.sin(M) * (1 + e * Math.cos(M));
-      for (let i = 0; i < 6; i++) {
-        E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+      const Mrad = M * DEG2RAD;
+      let E = Mrad + e * Math.sin(Mrad) * (1 + e * Math.cos(Mrad));
+      for (let i = 0; i < 4; i++) {
+        E = E - (E - e * Math.sin(E) - Mrad) / (1 - e * Math.cos(E));
       }
-      return E;
+      return E * RAD2DEG;
     }
-
-    function getSunHelio(d) {
-      const w = norm360(282.9404 + 4.70935e-5 * d) * DEG2RAD;
-      const e = 0.016709 - 1.151e-9 * d;
-      const M = norm360(356.0470 + 0.9856002585 * d) * DEG2RAD;
+    function planetHelioXY(N, i, w, a, e, M) {
       const E = solveKepler(M, e);
-      const xv = Math.cos(E) - e;
-      const yv = Math.sqrt(1 - e * e) * Math.sin(E);
-      const v = Math.atan2(yv, xv);
+      const xv = a * (cosD(E) - e);
+      const yv = a * Math.sqrt(1 - e * e) * sinD(E);
+      const v = atan2D(yv, xv);
       const r = Math.hypot(xv, yv);
-      const lonsun = v + w;
-      return { lon: norm360(lonsun * RAD2DEG), xs: r * Math.cos(lonsun), ys: r * Math.sin(lonsun), M, w };
+      const xh = r * (cosD(N) * cosD(v + w) - sinD(N) * sinD(v + w) * cosD(i));
+      const yh = r * (sinD(N) * cosD(v + w) + cosD(N) * sinD(v + w) * cosD(i));
+      return { x: xh, y: yh, r, v };
     }
-
-    function getMoonGeoLon(d, sun) {
-      const N = norm360(125.1228 - 0.0529538083 * d) * DEG2RAD;
-      const i = 5.1454 * DEG2RAD;
-      const w = norm360(318.0634 + 0.1643573223 * d) * DEG2RAD;
-      const a = 60.2666, e = 0.054900;
-      const M = norm360(115.3654 + 13.0649929509 * d) * DEG2RAD;
+    function getSunHelio(d) {
+      const w = 282.9404 + 4.70935e-5 * d;
+      const e = 0.016709 - 1.151e-9 * d;
+      const M = norm360(356.0470 + 0.9856002585 * d);
       const E = solveKepler(M, e);
-      const xv = a * (Math.cos(E) - e), yv = a * Math.sqrt(1 - e * e) * Math.sin(E);
-      const v = Math.atan2(yv, xv), r = Math.hypot(xv, yv);
-      const xh = r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(i));
-      const yh = r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(i));
-      let lonecl = Math.atan2(yh, xh) * RAD2DEG;
-      const Lm = N + w + M, Ls = sun.M + sun.w, D = Lm - Ls;
-      lonecl += -1.274 * Math.sin(M - 2 * D) + 0.658 * Math.sin(2 * D) - 0.186 * Math.sin(sun.M)
-        - 0.059 * Math.sin(2 * M - 2 * D) - 0.057 * Math.sin(M - 2 * D + sun.M) + 0.053 * Math.sin(M + 2 * D);
-      return norm360(lonecl);
+      const xv = cosD(E) - e;
+      const yv = Math.sqrt(1 - e * e) * sinD(E);
+      const v = atan2D(yv, xv);
+      const r = Math.hypot(xv, yv);
+      const lon = norm360(v + w);
+      return { x: r * cosD(lon), y: r * sinD(lon), lon };
     }
-
-    function getPlanetGeoLon(planetId, d, sun) {
-      const el = {
-        mercury: { N0: 48.3313, Nd: 3.24587e-5, i0: 7.0047, id: 5.00e-8, w0: 29.1241, wd: 1.01444e-5, a: 0.387098, e0: 0.205635, ed: 5.59e-10, M0: 168.6562, Md: 4.0923344368 },
-        venus:   { N0: 76.6799, Nd: 2.46590e-5, i0: 3.3946, id: 2.75e-8, w0: 54.8910, wd: 1.38374e-5, a: 0.723330, e0: 0.006773, ed: -1.302e-9, M0: 48.0052, Md: 1.6021302244 },
-        mars:    { N0: 49.5574, Nd: 2.11081e-5, i0: 1.8497, id: -1.78e-8, w0: 286.5016, wd: 2.92961e-5, a: 1.523688, e0: 0.093405, ed: 2.516e-9, M0: 18.6021, Md: 0.5240207766 },
-        jupiter: { N0: 100.4542, Nd: 2.76854e-5, i0: 1.3030, id: -1.557e-7, w0: 273.8777, wd: 1.64505e-5, a: 5.20256, e0: 0.048498, ed: 4.469e-9, M0: 19.8950, Md: 0.0830853001 },
-        saturn:  { N0: 113.6634, Nd: 2.38980e-5, i0: 2.4886, id: -1.081e-7, w0: 339.3939, wd: 2.97661e-5, a: 9.55475, e0: 0.055546, ed: -9.499e-9, M0: 316.9670, Md: 0.0334442282 }
-      }[planetId];
-      const N = norm360(el.N0 + el.Nd * d) * DEG2RAD, i = (el.i0 + el.id * d) * DEG2RAD;
-      const w = norm360(el.w0 + el.wd * d) * DEG2RAD, e = el.e0 + el.ed * d;
-      const M = norm360(el.M0 + el.Md * d) * DEG2RAD;
-      const E = solveKepler(M, e);
-      const xv = el.a * (Math.cos(E) - e), yv = el.a * Math.sqrt(1 - e * e) * Math.sin(E);
-      const v = Math.atan2(yv, xv), r = Math.hypot(xv, yv);
-      const xh = r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(i));
-      const yh = r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(i));
-      return norm360(Math.atan2(yh + sun.ys, xh + sun.xs) * RAD2DEG);
-    }
-
-    function getPlanetSiderealLon(planet, year, dayOfYear, ayanKey) {
-      const d = dateToDaysJ2000(year, dayOfYear);
+    function getMoonGeoLon(d) {
+      const N = norm360(125.1228 - 0.0529538083 * d);
+      const i = 5.1454;
+      const w = norm360(318.0634 + 0.1643573223 * d);
+      const a = 60.2666;
+      const e = 0.054900;
+      const M = norm360(115.3654 + 13.0649929509 * d);
+      const p = planetHelioXY(N, i, w, a, e, M);
       const sun = getSunHelio(d);
-      const trop = planet.id === 'sun' ? sun.lon : (planet.id === 'moon' ? getMoonGeoLon(d, sun) : getPlanetGeoLon(planet.id, d, sun));
-      return norm360(trop - getAyanamsa(year, dayOfYear, ayanKey));
+      const Ms = norm360(356.0470 + 0.9856002585 * d);
+      const Ls = norm360(sun.lon);
+      const Lm = norm360(N + w + M);
+      const D = norm360(Lm - Ls);
+      const F = norm360(Lm - N);
+      let lon = norm360(atan2D(p.y, p.x));
+      lon += -1.274 * sinD(M - 2 * D) + 0.658 * sinD(2 * D) - 0.186 * sinD(Ms) - 0.059 * sinD(2 * M - 2 * D) - 0.057 * sinD(M - 2 * D + Ms) + 0.053 * sinD(M + 2 * D) + 0.046 * sinD(2 * D - Ms) + 0.041 * sinD(M - Ms) - 0.035 * sinD(D) - 0.031 * sinD(M + Ms) - 0.015 * sinD(2 * F - 2 * D) + 0.011 * sinD(M - 4 * D);
+      return norm360(lon);
+    }
+    function getPlanetGeoLon(id, d) {
+      const sun = getSunHelio(d);
+      if (id === 'sun') return sun.lon;
+      if (id === 'moon') return getMoonGeoLon(d);
+      let p;
+      if (id === 'mercury') p = planetHelioXY(48.3313 + 3.24587e-5 * d, 7.0047, 29.1241 + 1.01444e-5 * d, 0.387098, 0.205635, norm360(168.6562 + 4.0923344368 * d));
+      else if (id === 'venus') p = planetHelioXY(76.6799 + 2.46590e-5 * d, 3.3946, 54.8910 + 1.38374e-5 * d, 0.723330, 0.006773, norm360(48.0052 + 1.6021302244 * d));
+      else if (id === 'mars') p = planetHelioXY(49.5574 + 2.11081e-5 * d, 1.8497, 286.5016 + 2.92961e-5 * d, 1.523688, 0.093405, norm360(18.6021 + 0.5240207766 * d));
+      else if (id === 'jupiter') p = planetHelioXY(100.4542 + 2.76854e-5 * d, 1.3030, 273.8777 + 1.64505e-5 * d, 5.20256, 0.048498, norm360(19.8950 + 0.0830853001 * d));
+      else if (id === 'saturn') p = planetHelioXY(113.6634 + 2.38980e-5 * d, 2.4886, 339.3939 + 2.97661e-5 * d, 9.55475, 0.055546, norm360(316.9670 + 0.0334442282 * d));
+      return norm360(atan2D(p.y + sun.y, p.x + sun.x));
+    }
+    function getPlanetSiderealLon(id, d, system) {
+      const trop = getPlanetGeoLon(id, d);
+      const ayan = getAyanamsa(d, system);
+      return norm360(trop - ayan);
     }
 
-    function degToSignInfo(lon) {
+    // Format sign + degree
+    function formatSignDeg(lon, lang) {
       const signIdx = Math.floor(lon / 30) % 12;
-      const rem = lon - signIdx * 30;
-      const deg = Math.floor(rem);
-      const min = Math.floor((rem - deg) * 60);
-      return { signIdx, deg, min };
+      const degInSign = lon % 30;
+      const deg = Math.floor(degInSign);
+      const min = Math.floor((degInSign - deg) * 60);
+      return {
+        signIdx,
+        glyph: SIGN_GLYPHS[signIdx],
+        signName: I18N[lang].signs[signIdx],
+        text: `${String(deg).padStart(2, '0')}°${String(min).padStart(2, '0')}'`
+      };
     }
 
+    // Three.js Scene Setup
     const container = document.getElementById('canvas-container');
-    const labelsLayer = document.getElementById('labels-layer');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x030712);
-
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const keyLight = new THREE.PointLight(0x38bdf8, 1.4, 100);
-    keyLight.position.set(10, 15, 15);
-    scene.add(keyLight);
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const pointLight = new THREE.PointLight(0xfff4d6, 1.4, 80);
+    pointLight.position.set(0, 6, 8);
+    scene.add(pointLight);
 
-    const wheelGroup = new THREE.Group();
-    scene.add(wheelGroup);
-
-    const ringRadius = 11.0;
-    wheelGroup.add(new THREE.Mesh(
-      new THREE.RingGeometry(ringRadius - 0.18, ringRadius + 0.18, 96),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
-    ));
-
-    const signLabelEls = [];
-    for (let i = 0; i < 12; i++) {
-      const angle = (i * 30 * Math.PI) / 180;
-      wheelGroup.add(new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(Math.cos(angle) * 6.8, Math.sin(angle) * 6.8, 0),
-          new THREE.Vector3(Math.cos(angle) * (ringRadius + 0.2), Math.sin(angle) * (ringRadius + 0.2), 0)
-        ]),
-        new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 })
-      ));
-      const el = document.createElement('div');
-      el.className = 'planet-label text-purple-300';
-      el.innerHTML = `<span class="text-sm mr-1">${SIGN_GLYPHS[i]}</span><span class="sign-name"></span>`;
-      labelsLayer.appendChild(el);
-      signLabelEls.push({ el, angle: angle + (15 * Math.PI) / 180 });
+    // Stars
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 900;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 45 + Math.random() * 60;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.cos(phi);
+      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
     }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.14, transparent: true, opacity: 0.65 })));
 
-    const planetObjects = {};
-    PLANETS.forEach(p => {
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(p.id === 'sun' ? 0.42 : 0.28, 20, 20),
-        new THREE.MeshStandardMaterial({ color: p.color, emissive: p.color, emissiveIntensity: 0.55 })
-      );
-      wheelGroup.add(mesh);
-      const el = document.createElement('div');
-      el.className = 'planet-label';
-      el.style.color = p.color;
-      el.textContent = p.glyph;
-      labelsLayer.appendChild(el);
-      planetObjects[p.id] = { data: p, mesh, label: el };
+    // Zodiac Ring
+    const RING_RADIUS = 11.0;
+    const ringGeo = new THREE.RingGeometry(RING_RADIUS - 0.35, RING_RADIUS + 0.35, 128);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, side: THREE.DoubleSide, transparent: true, opacity: 0.35 });
+    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    ringMesh.rotation.x = -Math.PI / 2;
+    scene.add(ringMesh);
+
+    // Sign ticks & inner guide circles
+    for (let s = 0; s < 12; s++) {
+      const ang = s * 30 * DEG2RAD;
+      const pts = [
+        new THREE.Vector3(Math.cos(ang) * (RING_RADIUS - 0.55), 0, -Math.sin(ang) * (RING_RADIUS - 0.55)),
+        new THREE.Vector3(Math.cos(ang) * (RING_RADIUS + 0.55), 0, -Math.sin(ang) * (RING_RADIUS + 0.55))
+      ];
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })));
+    }
+    PLANET_META.forEach(pm => {
+      const cPts = [];
+      for (let k = 0; k <= 96; k++) {
+        const a = (k / 96) * Math.PI * 2;
+        cPts.push(new THREE.Vector3(Math.cos(a) * pm.radius, 0, -Math.sin(a) * pm.radius));
+      }
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cPts), new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.3 })));
     });
 
-    const ribbonsGroup = new THREE.Group();
-    const aspectsGroup = new THREE.Group();
-    wheelGroup.add(ribbonsGroup);
-    wheelGroup.add(aspectsGroup);
+    // Planet meshes & labels
+    const labelsLayer = document.getElementById('labels-layer');
+    const planetMeshes = {};
+    const planetLabels = {};
+    const zodiacLabels = [];
 
-    function rebuildYearRibbons() {
-      while (ribbonsGroup.children.length > 0) {
+    PLANET_META.forEach(pm => {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(pm.size, 24, 24),
+        new THREE.MeshStandardMaterial({ color: pm.color, emissive: pm.color, emissiveIntensity: pm.id === 'sun' ? 0.65 : 0.25, roughness: 0.35 })
+      );
+      scene.add(mesh);
+      planetMeshes[pm.id] = mesh;
+
+      if (pm.id === 'saturn') {
+        const satRing = new THREE.Mesh(
+          new THREE.RingGeometry(pm.size * 1.4, pm.size * 2.0, 32),
+          new THREE.MeshBasicMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+        );
+        satRing.rotation.x = Math.PI / 2.4;
+        mesh.add(satRing);
+      }
+
+      const lbl = document.createElement('div');
+      lbl.className = 'label-3d';
+      lbl.style.color = pm.hex;
+      lbl.textContent = pm.glyph;
+      labelsLayer.appendChild(lbl);
+      planetLabels[pm.id] = lbl;
+    });
+
+    for (let s = 0; s < 12; s++) {
+      const lbl = document.createElement('div');
+      lbl.className = 'label-3d zodiac-label';
+      labelsLayer.appendChild(lbl);
+      zodiacLabels.push(lbl);
+    }
+
+    // Dynamic Aspect Lines & Trajectory Ribbons
+    const aspectLinesGroup = new THREE.Group();
+    scene.add(aspectLinesGroup);
+    const ribbonsGroup = new THREE.Group();
+    scene.add(ribbonsGroup);
+
+    function rebuildRibbons() {
+      while (ribbonsGroup.children.length) {
         const obj = ribbonsGroup.children.pop();
-        obj.geometry?.dispose();
-        obj.material?.dispose();
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
       }
       if (!showRibbons) return;
-      const totalDays = Math.max(1, getMaxDays(currentYear) - 1);
-      PLANETS.forEach(p => {
-        const samples = p.id === 'moon' ? 600 : 180;
+      const steps = 120;
+      const maxDays = getMaxDays(currentYear) - 1;
+      PLANET_META.forEach(pm => {
+        if (pm.id === 'moon') return; // moon moves too fast for a single yearly ribbon
         const pts = [];
-        for (let i = 0; i <= samples; i++) {
-          const d = (i / samples) * totalDays;
-          const rad = (getPlanetSiderealLon(p, currentYear, d, currentAyanamsaKey) * Math.PI) / 180;
-          pts.push(new THREE.Vector3(Math.cos(rad) * p.radius, Math.sin(rad) * p.radius, -(d / totalDays) * 26));
+        for (let k = 0; k <= steps; k++) {
+          const day = (k / steps) * maxDays;
+          const d = dateToDaysJ2000(dateFromDay(currentYear, day));
+          const lon = getPlanetSiderealLon(pm.id, d, currentAyanamsa);
+          const a = lon * DEG2RAD;
+          const y = (k / steps - 0.5) * 3.0;
+          pts.push(new THREE.Vector3(Math.cos(a) * pm.radius, y, -Math.sin(a) * pm.radius));
         }
-        ribbonsGroup.add(new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(pts),
-          new THREE.LineBasicMaterial({ color: p.color, transparent: true, opacity: p.id === 'moon' ? 0.25 : 0.65 })
-        ));
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({ color: pm.color, transparent: true, opacity: 0.28 });
+        ribbonsGroup.add(new THREE.Line(geo, mat));
       });
     }
 
-    let isDragging = false, prevMouse = { x: 0, y: 0 };
-    let camSpherical = { radius: 28, theta: 0.55, phi: 1.15 };
-    let targetSpherical = { ...camSpherical };
+    // Camera spherical controls
+    const spherical = { radius: 24, theta: 0.55, phi: 0.92 };
+    const targetSpherical = { ...spherical };
+    let isDragging = false;
+    let lastX = 0, lastY = 0;
 
-    function updateCameraPosition() {
-      camSpherical.radius += (targetSpherical.radius - camSpherical.radius) * 0.1;
-      camSpherical.theta += (targetSpherical.theta - camSpherical.theta) * 0.1;
-      camSpherical.phi += (targetSpherical.phi - camSpherical.phi) * 0.1;
+    function updateCamera() {
+      spherical.radius += (targetSpherical.radius - spherical.radius) * 0.1;
+      spherical.theta += (targetSpherical.theta - spherical.theta) * 0.1;
+      spherical.phi += (targetSpherical.phi - spherical.phi) * 0.1;
       camera.position.set(
-        camSpherical.radius * Math.sin(camSpherical.phi) * Math.sin(camSpherical.theta),
-        camSpherical.radius * Math.cos(camSpherical.phi),
-        camSpherical.radius * Math.sin(camSpherical.phi) * Math.cos(camSpherical.theta)
+        spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta),
+        spherical.radius * Math.cos(spherical.phi),
+        spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta)
       );
-      camera.lookAt(0, 0, -4);
+      camera.lookAt(0, 0, 0);
     }
 
-    renderer.domElement.addEventListener('pointerdown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
-    window.addEventListener('pointerup', () => { isDragging = false; });
-    window.addEventListener('pointercancel', () => { isDragging = false; });
+    renderer.domElement.addEventListener('pointerdown', e => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
     window.addEventListener('pointermove', e => {
       if (!isDragging) return;
-      targetSpherical.theta -= (e.clientX - prevMouse.x) * 0.007;
-      targetSpherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, targetSpherical.phi - (e.clientY - prevMouse.y) * 0.007));
-      prevMouse = { x: e.clientX, y: e.clientY };
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      targetSpherical.theta -= dx * 0.006;
+      targetSpherical.phi = Math.max(0.12, Math.min(Math.PI / 2 - 0.05, targetSpherical.phi - dy * 0.006));
     });
+    window.addEventListener('pointerup', () => { isDragging = false; });
     renderer.domElement.addEventListener('wheel', e => {
-      targetSpherical.radius = Math.max(10, Math.min(60, targetSpherical.radius + e.deltaY * 0.02));
-    }, { passive: true });
+      e.preventDefault();
+      targetSpherical.radius = Math.max(12, Math.min(48, targetSpherical.radius + e.deltaY * 0.015));
+    }, { passive: false });
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderMonthTicks();
-    });
+    // Project 3D position to screen
+    const projVec = new THREE.Vector3();
+    function placeLabel(el, pos3) {
+      projVec.copy(pos3).project(camera);
+      if (projVec.z > 1) {
+        el.style.display = 'none';
+        return;
+      }
+      const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+      el.style.display = 'block';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+    }
 
-    function updateDayEnergyPanel(dObj, sunLon, moonLon) {
-      const t = I18N[currentLang];
-      const weekday = dObj.getUTCDay();
-      const wInfo = t.weekdays[weekday];
+    // Accurate Month Ticks aligned to the range slider thumb center (16px thumb => 8px radius)
+    function renderMonthTicks() {
+      const slider = document.getElementById('day-slider');
+      const ticksEl = document.getElementById('month-ticks');
+      const maxDays = getMaxDays(currentYear) - 1;
+      slider.max = String(maxDays);
 
-      document.getElementById('lbl-day-energy').textContent = t.dayEnergy;
-      document.getElementById('lbl-tithi').textContent = t.tithiLabel;
+      const sliderWidth = slider.clientWidth || ticksEl.clientWidth || 300;
+      const thumbRadius = 8;
+      const usableTravel = Math.max(0, sliderWidth - thumbRadius * 2);
 
-      const glyphEl = document.getElementById('day-ruler-glyph');
-      glyphEl.textContent = wInfo.glyph;
-      glyphEl.style.color = wInfo.color;
-      glyphEl.style.backgroundColor = `${wInfo.color}22`;
-      document.getElementById('day-ruler-title').textContent = wInfo.title;
-      document.getElementById('day-ruler-sub').textContent = wInfo.sub;
+      ticksEl.innerHTML = '';
+      for (let m = 0; m < 12; m++) {
+        const monthStart = new Date(Date.UTC(currentYear, m, 1, 12, 0, 0));
+        const yearStart = new Date(Date.UTC(currentYear, 0, 1, 12, 0, 0));
+        const dayOfYear = Math.round((monthStart - yearStart) / 86400000);
+        const ratio = Math.max(0, Math.min(1, dayOfYear / maxDays));
+        const xPx = thumbRadius + ratio * usableTravel;
 
-      // Tithi calculation: exact elongation (Moon - Sun) / 12°
-      const diff = norm360(moonLon - sunLon);
-      const tithiIdx = Math.floor(diff / 12) % 30; // 0..29
-      const tithiNum = (tithiIdx % 15) + 1;
-      const isWaxing = tithiIdx < 15;
-
-      document.getElementById('day-paksha').textContent = isWaxing ? t.shukla : t.krishna;
-      document.getElementById('current-tithi').textContent = `${tithiNum}. ${TITHI_NAMES[tithiIdx]}`;
-
-      const badge = document.getElementById('vedic-badge');
-      badge.className = 'p-2 rounded-xl text-[11px] font-medium border flex items-center gap-2';
-      if (tithiIdx === 10 || tithiIdx === 25) {
-        badge.classList.add('bg-amber-500/20', 'text-amber-200', 'border-amber-400/40');
-        badge.textContent = t.ekadashiBadge;
-      } else if (tithiIdx === 11 || tithiIdx === 26) {
-        badge.classList.add('bg-emerald-500/15', 'text-emerald-200', 'border-emerald-400/35');
-        badge.textContent = t.paranaBadge;
-      } else if (tithiIdx === 14) {
-        badge.classList.add('bg-sky-500/20', 'text-sky-200', 'border-sky-400/40');
-        badge.textContent = t.purnimaBadge;
-      } else if (tithiIdx === 29) {
-        badge.classList.add('bg-purple-500/20', 'text-purple-200', 'border-purple-400/40');
-        badge.textContent = t.amavasyaBadge;
-      } else {
-        badge.className = 'hidden';
+        const span = document.createElement('span');
+        span.textContent = ROMAN_MONTHS[m];
+        span.style.position = 'absolute';
+        span.style.left = `${xPx}px`;
+        span.style.transform = 'translateX(-50%)';
+        ticksEl.appendChild(span);
       }
     }
 
-    function updateDailyGuidancePanel(dObj, moonLon, aspectsList) {
+    // Update UI & 3D Scene
+    function updateSceneState() {
       const t = I18N[currentLang];
-      const weekday = dObj.getUTCDay();
-      const sInfo = degToSignInfo(moonLon);
+      const maxDays = getMaxDays(currentYear) - 1;
+      currentDay = Math.max(0, Math.min(maxDays, currentDay));
+      document.getElementById('day-slider').value = String(currentDay);
 
-      document.getElementById('lbl-daily-guidance').textContent = t.dailyGuidance;
-      document.getElementById('lbl-favorable').textContent = t.favorableLabel;
-      document.getElementById('lbl-caution').textContent = t.cautionLabel;
-      document.getElementById('guidance-moon-sign').textContent = `☽ ${SIGN_GLYPHS[sInfo.signIdx]} ${t.signs[sInfo.signIdx]}`;
+      const dt = dateFromDay(currentYear, currentDay);
+      const dJ2000 = dateToDaysJ2000(dt);
+      const ayanVal = getAyanamsa(dJ2000, currentAyanamsa);
 
-      const hasHarmonic = aspectsList.some(a => a.asp.name === 'Trine' || a.asp.name === 'Sextile');
-      const hasTense = aspectsList.some(a => a.asp.name === 'Square' || a.asp.name === 'Opposition');
+      // Header Date & Ayanamsa
+      document.getElementById('current-date').textContent = `${dt.getUTCDate()} ${t.months[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+      document.getElementById('current-ayanamsa').textContent = `${AYANAMSA_INFO[currentAyanamsa].name} (${ayanVal.toFixed(3)}°)`;
 
-      let favText = t.weekdayFavorable[weekday];
-      if (hasHarmonic) favText += ' ' + t.aspectFavorableTrine;
+      // Compute sidereal positions
+      const positions = {};
+      const planetListEl = document.getElementById('planet-list');
+      planetListEl.innerHTML = '';
 
-      let cautText = t.weekdayCaution[weekday];
-      if (hasTense) cautText += ' ' + t.aspectCautionSquare;
+      PLANET_META.forEach(pm => {
+        const lon = getPlanetSiderealLon(pm.id, dJ2000, currentAyanamsa);
+        positions[pm.id] = lon;
+        const ang = lon * DEG2RAD;
+        const mesh = planetMeshes[pm.id];
+        mesh.position.set(Math.cos(ang) * pm.radius, 0, -Math.sin(ang) * pm.radius);
 
-      document.getElementById('guidance-favorable').textContent = favText;
-      document.getElementById('guidance-caution').textContent = cautText;
+        const info = formatSignDeg(lon, currentLang);
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-white/5 border border-white/10 text-xs';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span style="color:${pm.hex}" class="text-sm font-bold shrink-0">${pm.glyph}</span>
+            <span class="font-medium text-white truncate">${t.planets[pm.id]}</span>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-slate-300 font-medium">${info.glyph} ${info.signName}</span>
+            <span class="text-slate-400 ml-1 tabular-nums">${info.text}</span>
+          </div>
+        `;
+        planetListEl.appendChild(row);
+      });
+
+      // Compute Aspects
+      while (aspectLinesGroup.children.length) {
+        const obj = aspectLinesGroup.children.pop();
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      }
+      activeAspectsList = [];
+      let hasHarmonious = false;
+      let hasTense = false;
+
+      for (let i = 0; i < PLANET_META.length; i++) {
+        for (let j = i + 1; j < PLANET_META.length; j++) {
+          const p1 = PLANET_META[i];
+          const p2 = PLANET_META[j];
+          let diff = Math.abs(positions[p1.id] - positions[p2.id]);
+          if (diff > 180) diff = 360 - diff;
+
+          for (const asp of ASPECT_DEFS) {
+            const orb = Math.abs(diff - asp.angle);
+            if (orb <= asp.orb) {
+              activeAspectsList.push({ p1, p2, asp, orb });
+              if (asp.type === 'harmonious') hasHarmonious = true;
+              if (asp.type === 'tense') hasTense = true;
+
+              if (showAspects) {
+                const pts = [planetMeshes[p1.id].position.clone(), planetMeshes[p2.id].position.clone()];
+                const mat = new THREE.LineBasicMaterial({ color: asp.color, transparent: true, opacity: 0.45 });
+                aspectLinesGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+              }
+              break;
+            }
+          }
+        }
+      }
+      document.getElementById('aspect-count-badge').textContent = `${activeAspectsList.length} ${t.aspectsWord}`;
+
+      // Block 1: Vara / Tithi / Vedic markers
+      const dow = dt.getUTCDay();
+      const varaInfo = t.vara[dow];
+      document.getElementById('day-ruler-icon').textContent = varaInfo.icon;
+      document.getElementById('day-ruler-title').textContent = varaInfo.title;
+      document.getElementById('day-ruler-sub').textContent = varaInfo.sub;
+
+      const elongation = norm360(positions.moon - positions.sun);
+      const tithiIdx = Math.floor(elongation / 12) % 30;
+      currentTithiIdx = tithiIdx;
+      const tithiNum = (tithiIdx % 15) + 1;
+      const isWaxing = tithiIdx < 15;
+      const meaningIdx = tithiIdx === 29 ? 15 : (tithiIdx % 15);
+
+      document.getElementById('day-paksha').textContent = isWaxing ? t.shukla : t.krishna;
+      document.getElementById('current-tithi').textContent = `${tithiNum}. ${TITHI_NAMES[tithiIdx]}`;
+      document.getElementById('tithi-short-desc').textContent = t.tithiMeanings[meaningIdx] || '';
+
+      const badgeEl = document.getElementById('vedic-badge');
+      badgeEl.className = 'hidden p-2 rounded-xl text-[11px] font-medium border flex items-center gap-2';
+      if (tithiIdx === 10 || tithiIdx === 25) {
+        badgeEl.textContent = t.ekadashi;
+        badgeEl.className = 'p-2 rounded-xl text-[11px] font-medium border flex items-center gap-2 bg-amber-500/15 border-amber-400/35 text-amber-200';
+      } else if (tithiIdx === 11 || tithiIdx === 26) {
+        badgeEl.textContent = t.parana;
+        badgeEl.className = 'p-2 rounded-xl text-[11px] font-medium border flex items-center gap-2 bg-emerald-500/15 border-emerald-400/35 text-emerald-200';
+      } else if (tithiIdx === 14) {
+        badgeEl.textContent = t.purnima;
+        badgeEl.className = 'p-2 rounded-xl text-[11px] font-medium border flex items-center gap-2 bg-sky-500/15 border-sky-400/35 text-sky-200';
+      } else if (tithiIdx === 29) {
+        badgeEl.textContent = t.amavasya;
+        badgeEl.className = 'p-2 rounded-xl text-[11px] font-medium border flex items-center gap-2 bg-violet-500/15 border-violet-400/35 text-violet-200';
+      }
+
+      // Block 2: Daily Guidance
+      const moonInfo = formatSignDeg(positions.moon, currentLang);
+      document.getElementById('guidance-moon-sign').textContent = `${moonInfo.glyph} ${moonInfo.signName}`;
+      const favExtra = hasHarmonious ? (currentLang === 'en' ? ' Supportive planetary aspects boost flow.' : ' Harmonische Aspekte unterstützen den Fluss.') : '';
+      const mindExtra = hasTense ? (currentLang === 'en' ? ' Tense aspects call for extra patience.' : ' Spannungsaspekte erfordern extra Geduld.') : '';
+      document.getElementById('guidance-favorable').textContent = varaInfo.fav + favExtra;
+      document.getElementById('guidance-mindful').textContent = varaInfo.mind + mindExtra;
+
+      if (!document.getElementById('tithi-modal').classList.contains('hidden')) renderTithiModal();
+      if (!document.getElementById('aspects-modal').classList.contains('hidden')) renderAspectsModal();
     }
 
-    function updateLanguageUI() {
-      const t = I18N[currentLang];
-      document.documentElement.lang = currentLang;
-      document.getElementById('app-title').textContent = t.title;
-      document.getElementById('app-subtitle').textContent = t.subtitle;
+    function applyLanguage(lang) {
+      currentLang = lang;
+      const t = I18N[lang];
+      document.getElementById('lang-en').className = lang === 'en' ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/30 text-sky-200 transition' : 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white transition';
+      document.getElementById('lang-de').className = lang === 'de' ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/30 text-sky-200 transition' : 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white transition';
+
+      document.getElementById('ui-title').textContent = t.title;
+      document.getElementById('ui-subtitle').textContent = t.subtitle;
       document.getElementById('lbl-date').textContent = t.date;
       document.getElementById('lbl-ayanamsa-short').textContent = t.ayanamsaShort;
+      document.getElementById('lbl-day-energy').textContent = t.dayEnergy;
+      document.getElementById('lbl-tithi').textContent = t.tithiLabel;
       document.getElementById('lbl-positions').textContent = t.positions;
+      document.getElementById('lbl-daily-guidance').textContent = t.dailyGuidance;
+      document.getElementById('lbl-favorable').textContent = t.favorable;
+      document.getElementById('lbl-mindful').textContent = t.mindful;
       document.getElementById('lbl-year').textContent = t.year;
       document.getElementById('lbl-system').textContent = t.system;
       document.getElementById('view-3d-btn').textContent = t.view3d;
@@ -773,202 +938,168 @@
       document.getElementById('view-side-btn').textContent = t.viewSide;
       document.getElementById('toggle-aspects-btn').textContent = t.aspects;
       document.getElementById('toggle-ribbons-btn').textContent = t.trajectories;
-      document.getElementById('support-btn-label').textContent = t.donate;
-      document.getElementById('modal-title').textContent = t.modalTitle;
-      document.getElementById('modal-body').textContent = t.modalBody;
-      document.getElementById('aspects-modal-title').textContent = t.aspectsModalTitle;
-      document.querySelectorAll('.lang-btn').forEach(btn => {
-        const active = btn.dataset.lang === currentLang;
-        btn.className = active
-          ? 'lang-btn px-1.5 py-0.5 text-xs rounded-md bg-sky-500/30 text-sky-200 border border-sky-400/40 font-medium transition'
-          : 'lang-btn px-1.5 py-0.5 text-xs rounded-md bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 font-medium transition';
+      document.getElementById('ayanamsa-modal-title').textContent = t.ayanamsaTitle;
+      document.getElementById('ayanamsa-modal-body').textContent = t.ayanamsaBody;
+
+      zodiacLabels.forEach((lbl, idx) => {
+        lbl.textContent = `${SIGN_GLYPHS[idx]} ${t.signs[idx]}`;
       });
-      signLabelEls.forEach((item, idx) => { item.el.querySelector('.sign-name').textContent = t.signs[idx]; });
       updateSceneState();
     }
 
-    function updateSceneState() {
+    function renderTithiModal() {
       const t = I18N[currentLang];
-      const maxDayIndex = Math.max(1, getMaxDays(currentYear) - 1);
-      if (currentDay > maxDayIndex) currentDay = maxDayIndex;
-      const slider = document.getElementById('day-slider');
-      slider.max = maxDayIndex;
-      slider.value = currentDay;
-
-      const dObj = new Date(Date.UTC(currentYear, 0, 1 + Math.floor(currentDay)));
-      document.getElementById('current-date').textContent = `${dObj.getUTCDate()} ${t.months[dObj.getUTCMonth()]} ${dObj.getUTCFullYear()}`;
-      const ayanVal = getAyanamsa(currentYear, currentDay, currentAyanamsaKey);
-      document.getElementById('current-ayanamsa').textContent = `${currentAyanamsaKey[0].toUpperCase() + currentAyanamsaKey.slice(1)} (${ayanVal.toFixed(3)}°)`;
-
-      const currentLons = {};
-      const listHtml = [];
-      PLANETS.forEach(p => {
-        const lon = getPlanetSiderealLon(p, currentYear, currentDay, currentAyanamsaKey);
-        currentLons[p.id] = lon;
-        const rad = (lon * Math.PI) / 180;
-        planetObjects[p.id].mesh.position.set(Math.cos(rad) * p.radius, Math.sin(rad) * p.radius, 0);
-        const sInfo = degToSignInfo(lon);
-        const pMeta = t.planets[p.id];
-        listHtml.push(`
-          <div class="p-1.5 rounded-xl bg-white/5 border border-white/10">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 font-semibold" style="color:${p.color}">
-                <span>${p.glyph}</span><span>${pMeta.name}</span>
-              </div>
-              <div class="text-[11px] font-medium text-purple-200">
-                ${SIGN_GLYPHS[sInfo.signIdx]} ${t.signs[sInfo.signIdx]} ${String(sInfo.deg).padStart(2, '0')}°${String(sInfo.min).padStart(2, '0')}'
-              </div>
-            </div>
-          </div>
-        `);
-      });
-      document.getElementById('planets-list').innerHTML = listHtml.join('');
-
-      updateDayEnergyPanel(dObj, currentLons.sun, currentLons.moon);
-
-      while (aspectsGroup.children.length > 0) {
-        const line = aspectsGroup.children.pop();
-        line.geometry?.dispose();
-        line.material?.dispose();
-      }
-      let aspectCount = 0;
-      activeAspectsList = [];
-      for (let i = 0; i < PLANETS.length; i++) {
-        for (let j = i + 1; j < PLANETS.length; j++) {
-          const p1 = PLANETS[i], p2 = PLANETS[j];
-          let diff = Math.abs(currentLons[p1.id] - currentLons[p2.id]);
-          if (diff > 180) diff = 360 - diff;
-          for (const asp of ASPECT_DEFS) {
-            const orb = Math.abs(diff - asp.angle);
-            if (orb <= asp.orb) {
-              aspectCount++;
-              activeAspectsList.push({ p1, p2, asp, exactAngle: diff, orb });
-              if (showAspects) {
-                aspectsGroup.add(new THREE.Line(
-                  new THREE.BufferGeometry().setFromPoints([planetObjects[p1.id].mesh.position.clone(), planetObjects[p2.id].mesh.position.clone()]),
-                  new THREE.LineBasicMaterial({ color: asp.color, transparent: true, opacity: 0.7 })
-                ));
-              }
-              break;
-            }
-          }
-        }
-      }
-      activeAspectsList.sort((a, b) => a.orb - b.orb);
-      document.getElementById('aspect-count-badge').textContent = `${aspectCount} ${aspectCount === 1 ? t.aspectWord : t.aspectsWord}`;
-      updateDailyGuidancePanel(dObj, currentLons.moon, activeAspectsList);
-      if (!document.getElementById('aspects-modal').classList.contains('hidden')) renderAspectsModal();
+      const tithiNum = (currentTithiIdx % 15) + 1;
+      const isWaxing = currentTithiIdx < 15;
+      const meaningIdx = currentTithiIdx === 29 ? 15 : (currentTithiIdx % 15);
+      document.getElementById('tithi-modal-title').textContent = t.tithiModalTitle;
+      document.getElementById('tithi-modal-intro').textContent = t.tithiModalIntro;
+      document.getElementById('tithi-modal-current').textContent = `${tithiNum}. ${TITHI_NAMES[currentTithiIdx]} — ${isWaxing ? t.shukla : t.krishna}`;
+      document.getElementById('tithi-modal-meaning').textContent = t.tithiMeanings[meaningIdx] || '';
     }
 
     function renderAspectsModal() {
       const t = I18N[currentLang];
+      document.getElementById('aspects-modal-title').textContent = `${t.aspects} (${activeAspectsList.length})`;
       const listEl = document.getElementById('aspects-modal-list');
+      listEl.innerHTML = '';
       if (!activeAspectsList.length) {
-        listEl.innerHTML = `<div class="p-3 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-center">${t.noAspectsText}</div>`;
+        listEl.innerHTML = `<div class="text-slate-400 text-center py-4">${t.noAspects}</div>`;
         return;
       }
-      listEl.innerHTML = activeAspectsList.map(item => {
-        const hex = '#' + item.asp.color.toString(16).padStart(6, '0');
-        return `
-          <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <div class="font-semibold text-white flex items-center gap-1.5">
-                <span style="color:${item.p1.color}">${item.p1.glyph} ${t.planets[item.p1.id].name}</span>
-                <span class="px-1.5 py-0.5 rounded-md text-[10px]" style="background:${hex}22;color:${hex};border:1px solid ${hex}55">${t.aspectNames[item.asp.name]} (${item.asp.angle}°)</span>
-                <span style="color:${item.p2.color}">${item.p2.glyph} ${t.planets[item.p2.id].name}</span>
-              </div>
-              <span class="text-[11px] text-slate-400">${t.orbLabel}: ${item.orb.toFixed(1)}°</span>
-            </div>
-            <p class="text-[11px] text-slate-300">${t.aspectMeanings[item.asp.name]}</p>
+      activeAspectsList.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10';
+        div.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span style="color:${item.p1.hex}" class="font-bold">${item.p1.glyph} ${t.planets[item.p1.id]}</span>
+            <span style="color:${item.asp.hex}" class="font-semibold">${t.aspectNames[item.asp.angle]}</span>
+            <span style="color:${item.p2.hex}" class="font-bold">${item.p2.glyph} ${t.planets[item.p2.id]}</span>
           </div>
+          <span class="text-slate-400 tabular-nums">orb ${item.orb.toFixed(1)}°</span>
         `;
-      }).join('');
-    }
-
-    function projectToScreen(vec3) {
-      const v = vec3.clone().project(camera);
-      return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, visible: v.z < 1 };
-    }
-
-    function updateLabels() {
-      signLabelEls.forEach(item => {
-        const s = projectToScreen(new THREE.Vector3(Math.cos(item.angle) * (ringRadius + 1.15), Math.sin(item.angle) * (ringRadius + 1.15), 0));
-        item.el.style.display = s.visible ? 'block' : 'none';
-        item.el.style.left = `${s.x}px`; item.el.style.top = `${s.y}px`;
-      });
-      PLANETS.forEach(p => {
-        const obj = planetObjects[p.id];
-        const pos = obj.mesh.position.clone(); pos.y += 0.6;
-        const s = projectToScreen(pos);
-        obj.label.style.display = s.visible ? 'block' : 'none';
-        obj.label.style.left = `${s.x}px`; obj.label.style.top = `${s.y}px`;
+        listEl.appendChild(div);
       });
     }
 
-    document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => { currentLang = btn.dataset.lang; updateLanguageUI(); }));
+    function changeYear(newY) {
+      currentYear = Math.max(1900, Math.min(2100, parseInt(newY, 10) || currentYear));
+      document.getElementById('year-input').value = String(currentYear);
+      const maxDays = getMaxDays(currentYear) - 1;
+      if (currentDay > maxDays) currentDay = maxDays;
+      renderMonthTicks();
+      rebuildRibbons();
+      updateSceneState();
+    }
+
+    // Event Listeners
+    document.getElementById('lang-en').addEventListener('click', () => applyLanguage('en'));
+    document.getElementById('lang-de').addEventListener('click', () => applyLanguage('de'));
+
     document.getElementById('play-btn').addEventListener('click', () => {
       isPlaying = !isPlaying;
       document.getElementById('play-icon').classList.toggle('hidden', isPlaying);
       document.getElementById('pause-icon').classList.toggle('hidden', !isPlaying);
     });
-    document.getElementById('day-slider').addEventListener('input', e => { currentDay = parseFloat(e.target.value); updateSceneState(); });
-    function changeYear(newYear) {
-      currentYear = Math.max(1900, Math.min(2100, newYear));
-      document.getElementById('year-input').value = currentYear;
-      renderMonthTicks();
-      rebuildYearRibbons();
+
+    document.getElementById('day-slider').addEventListener('input', e => {
+      currentDay = parseFloat(e.target.value) || 0;
       updateSceneState();
-    }
+    });
+
     document.getElementById('year-prev').addEventListener('click', () => changeYear(currentYear - 1));
     document.getElementById('year-next').addEventListener('click', () => changeYear(currentYear + 1));
-    document.getElementById('year-input').addEventListener('change', e => changeYear(parseInt(e.target.value, 10) || 2027));
-    document.getElementById('ayanamsa-select').addEventListener('change', e => { currentAyanamsaKey = e.target.value; rebuildYearRibbons(); updateSceneState(); });
-    document.getElementById('speed-btn').addEventListener('click', e => { speedIdx = (speedIdx + 1) % speeds.length; speedMultiplier = speeds[speedIdx]; e.target.textContent = `${speedMultiplier}x`; });
-    document.getElementById('zoom-in-btn').addEventListener('click', () => { targetSpherical.radius = Math.max(10, targetSpherical.radius - 3); });
-    document.getElementById('zoom-out-btn').addEventListener('click', () => { targetSpherical.radius = Math.min(60, targetSpherical.radius + 3); });
-    document.getElementById('view-3d-btn').addEventListener('click', () => { targetSpherical = { radius: 28, theta: 0.55, phi: 1.15 }; });
-    document.getElementById('view-wheel-btn').addEventListener('click', () => { targetSpherical = { radius: 28, theta: 0.0, phi: Math.PI / 2 }; });
-    document.getElementById('view-side-btn').addEventListener('click', () => { targetSpherical = { radius: 32, theta: Math.PI / 2, phi: Math.PI / 2 }; });
+    document.getElementById('year-input').addEventListener('change', e => changeYear(e.target.value));
+
+    document.getElementById('ayanamsa-select').addEventListener('change', e => {
+      currentAyanamsa = e.target.value;
+      rebuildRibbons();
+      updateSceneState();
+    });
+
+    document.getElementById('speed-btn').addEventListener('click', () => {
+      speedIdx = (speedIdx + 1) % speeds.length;
+      document.getElementById('speed-btn').textContent = `${speeds[speedIdx]}x`;
+    });
+
+    document.getElementById('zoom-in-btn').addEventListener('click', () => { targetSpherical.radius = Math.max(12, targetSpherical.radius - 3); });
+    document.getElementById('zoom-out-btn').addEventListener('click', () => { targetSpherical.radius = Math.min(48, targetSpherical.radius + 3); });
+
+    document.getElementById('view-3d-btn').addEventListener('click', () => { targetSpherical.radius = 24; targetSpherical.theta = 0.55; targetSpherical.phi = 0.92; });
+    document.getElementById('view-wheel-btn').addEventListener('click', () => { targetSpherical.radius = 26; targetSpherical.theta = 0; targetSpherical.phi = 0.12; });
+    document.getElementById('view-side-btn').addEventListener('click', () => { targetSpherical.radius = 25; targetSpherical.theta = 0.2; targetSpherical.phi = 1.48; });
+
     document.getElementById('toggle-aspects-btn').addEventListener('click', e => {
       showAspects = !showAspects;
-      e.target.className = showAspects ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 font-medium whitespace-nowrap transition' : 'px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-400 border border-white/10 font-medium whitespace-nowrap transition';
+      e.currentTarget.classList.toggle('opacity-45', !showAspects);
       updateSceneState();
     });
     document.getElementById('toggle-ribbons-btn').addEventListener('click', e => {
       showRibbons = !showRibbons;
-      e.target.className = showRibbons ? 'px-2.5 py-1.5 rounded-xl bg-purple-500/25 text-purple-200 border border-purple-400/40 font-medium whitespace-nowrap transition' : 'px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-400 border border-white/10 font-medium whitespace-nowrap transition';
-      rebuildYearRibbons();
+      e.currentTarget.classList.toggle('opacity-45', !showRibbons);
+      rebuildRibbons();
     });
 
-    const modal = document.getElementById('info-modal');
-    document.getElementById('ayanamsa-info-btn').addEventListener('click', () => { modal.classList.remove('hidden'); modal.classList.add('flex'); });
-    ['close-modal-btn', 'modal-ok-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { modal.classList.add('hidden'); modal.classList.remove('flex'); }));
+    // Modals
+    const ayanModal = document.getElementById('ayanamsa-modal');
+    document.getElementById('ayanamsa-info-btn').addEventListener('click', () => { ayanModal.classList.remove('hidden'); ayanModal.classList.add('flex'); });
+    ['close-ayanamsa-modal-btn', 'ayanamsa-modal-ok-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { ayanModal.classList.add('hidden'); ayanModal.classList.remove('flex'); }));
+    ayanModal.addEventListener('click', e => { if (e.target === ayanModal) { ayanModal.classList.add('hidden'); ayanModal.classList.remove('flex'); } });
 
     const aspectsModal = document.getElementById('aspects-modal');
     document.getElementById('aspect-count-badge').addEventListener('click', () => { renderAspectsModal(); aspectsModal.classList.remove('hidden'); aspectsModal.classList.add('flex'); });
     ['close-aspects-modal-btn', 'aspects-modal-ok-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { aspectsModal.classList.add('hidden'); aspectsModal.classList.remove('flex'); }));
     aspectsModal.addEventListener('click', e => { if (e.target === aspectsModal) { aspectsModal.classList.add('hidden'); aspectsModal.classList.remove('flex'); } });
 
+    const tithiModal = document.getElementById('tithi-modal');
+    document.getElementById('current-tithi').addEventListener('click', () => { renderTithiModal(); tithiModal.classList.remove('hidden'); tithiModal.classList.add('flex'); });
+    ['close-tithi-modal-btn', 'tithi-modal-ok-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { tithiModal.classList.add('hidden'); tithiModal.classList.remove('flex'); }));
+    tithiModal.addEventListener('click', e => { if (e.target === tithiModal) { tithiModal.classList.add('hidden'); tithiModal.classList.remove('flex'); } });
+
+    // Resize Handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderMonthTicks();
+    });
+
+    // Animation Loop
     let lastTime = performance.now();
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
+
       if (isPlaying) {
-        const maxDayIndex = Math.max(1, getMaxDays(currentYear) - 1);
-        currentDay += dt * 8 * speedMultiplier;
-        if (currentDay > maxDayIndex) currentDay = currentDay % maxDayIndex;
+        const maxDays = getMaxDays(currentYear) - 1;
+        currentDay = (currentDay + dt * 8 * speeds[speedIdx]) % (maxDays + 1);
         updateSceneState();
       }
-      updateCameraPosition();
+
+      updateCamera();
+
+      // Update floating labels
+      PLANET_META.forEach(pm => {
+        const pos = planetMeshes[pm.id].position.clone();
+        pos.y += pm.size + 0.45;
+        placeLabel(planetLabels[pm.id], pos);
+      });
+      for (let s = 0; s < 12; s++) {
+        const ang = (s * 30 + 15) * DEG2RAD;
+        placeLabel(zodiacLabels[s], new THREE.Vector3(Math.cos(ang) * (RING_RADIUS + 1.3), 0, -Math.sin(ang) * (RING_RADIUS + 1.3)));
+      }
+
       renderer.render(scene, camera);
-      updateLabels();
     }
 
-    renderMonthTicks();
-    rebuildYearRibbons();
-    updateLanguageUI();
-    requestAnimationFrame(animate);
+    window.onload = function () {
+      applyLanguage('en');
+      renderMonthTicks();
+      rebuildRibbons();
+      updateSceneState();
+      animate(performance.now());
+    };
   </script>
 </body>
 </html>
